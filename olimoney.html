@@ -435,8 +435,13 @@ tbody tr:hover{background:var(--surface-2);}
       <div class="field full" style="margin-bottom:10px;"><label>Nome da assistência técnica</label><input id="authEmpresa" type="text" placeholder="Ex: TekTech Assistência" autocomplete="organization"></div>
       <div class="field full" style="margin-bottom:10px;"><label>Telefone</label><input id="authTelefone" type="tel" placeholder="(00) 00000-0000" autocomplete="tel"></div>
     </div>
-    <div class="field full" style="margin-bottom:10px;"><label>E-mail</label><input id="authEmail" type="email" placeholder="seu@email.com" autocomplete="email"></div>
-    <div class="field full" style="margin-bottom:14px;"><label>Senha</label><input id="authPassword" type="password" placeholder="Mínimo 6 caracteres" autocomplete="current-password"></div>
+    <div class="field full" id="authEmailWrap" style="margin-bottom:10px;"><label>E-mail</label><input id="authEmail" type="email" placeholder="seu@email.com" autocomplete="email"></div>
+    <div class="field full" id="authPasswordWrap" style="margin-bottom:6px;"><label>Senha</label><input id="authPassword" type="password" placeholder="Mínimo 6 caracteres" autocomplete="current-password"></div>
+    <div id="authForgotWrap" style="text-align:right; margin-bottom:14px;">
+      <a id="authForgotLink" style="font-size:12px; color:var(--copper-dark); cursor:pointer; text-decoration:underline;">Esqueci minha senha</a>
+    </div>
+    <div class="field full" id="authNewPasswordWrap" style="display:none; margin-bottom:10px;"><label>Nova senha</label><input id="authNewPassword" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password"></div>
+    <div class="field full" id="authNewPasswordConfirmWrap" style="display:none; margin-bottom:14px;"><label>Confirmar nova senha</label><input id="authNewPasswordConfirm" type="password" placeholder="Repita a senha" autocomplete="new-password"></div>
     <button class="btn btn-primary" id="authSubmitBtn" style="width:100%; justify-content:center;">Entrar</button>
     <div class="auth-switch"><span id="authSwitchText">Ainda não tem conta?</span> <a id="authSwitchLink">Criar conta</a></div>
     <div class="auth-hint">Teste grátis por 7 dias. Depois, R$ 39,99/mês.</div>
@@ -801,7 +806,7 @@ tbody tr:hover{background:var(--surface-2);}
                   <option value="preco_desc">Maior preço</option>
                 </select>
               </div>
-              <div class="subtle" style="margin-bottom:8px;">Clique em uma peça para gerar o orçamento</div>
+              <div class="subtle" style="margin-bottom:8px;">Clique em uma ou mais peças para adicionar ao orçamento</div>
               <div class="table-scroll" style="max-height:300px;">
                 <table id="supplierPartsTable">
                   <thead>
@@ -822,25 +827,24 @@ tbody tr:hover{background:var(--surface-2);}
 
           <!-- Painel de Orçamento -->
           <div class="panel">
-            <div class="panel-title">Painel de Orçamento</div>
-            <div class="panel-sub" style="margin-top:-8px; margin-bottom:14px;">Clique em uma peça na lista do fornecedor para gerar o orçamento</div>
+            <div class="panel-head">
+              <div>
+                <div class="panel-title">Painel de Orçamento</div>
+                <div class="panel-sub">Clique em quantas peças precisar para montar o orçamento</div>
+              </div>
+              <button class="btn btn-sm" id="btnClearBudget" style="display:none;">Novo orçamento</button>
+            </div>
 
             <div class="empty" id="budgetEmpty">
               <div class="empty-title">Nenhum orçamento gerado</div>
-              <div>Selecione um fornecedor ao lado e clique em uma peça.</div>
+              <div>Selecione um fornecedor ao lado e clique nas peças que quiser adicionar.</div>
             </div>
 
             <div id="resultBox" style="display:none; padding:16px; background:var(--surface-2); border-radius:8px;">
-              <div style="display:flex; justify-content:space-between; margin-bottom:12px;">
-                <span style="color:var(--muted);">Peça:</span>
-                <span id="resultPart" style="font-weight:600;"></span>
-              </div>
-              <div style="display:flex; justify-content:space-between; margin-bottom:12px;">
-                <span style="color:var(--muted);">Fornecedor:</span>
-                <span id="resultSupplier" style="font-weight:600;"></span>
-              </div>
-              <div style="display:flex; justify-content:space-between; margin-bottom:16px; padding-bottom:16px; border-bottom:1px solid var(--line);">
-                <span style="color:var(--muted);">Custo (peça):</span>
+              <div id="budgetCartList" style="margin-bottom:6px;"></div>
+
+              <div style="display:flex; justify-content:space-between; margin:14px 0 12px 0; padding-top:12px; border-top:1px solid var(--line);">
+                <span style="color:var(--muted);">Custo total (peças):</span>
                 <span id="resultCost" class="num" style="font-weight:600; font-size:16px;"></span>
               </div>
               <div style="display:flex; justify-content:space-between; margin-bottom:12px;">
@@ -870,10 +874,6 @@ tbody tr:hover{background:var(--surface-2);}
                       <option value="credito">Crédito</option>
                     </select>
                   </div>
-                  <div class="field" style="margin-bottom:10px;">
-                    <label>Entrada em dinheiro/pix (opcional)</label>
-                    <input type="number" id="cardDownPayment" min="0" step="0.01" value="0" placeholder="0,00">
-                  </div>
                   <div style="display:flex; gap:10px; margin-bottom:10px;">
                     <div class="field" id="installmentsBox" style="flex:1; display:none; margin-bottom:0;">
                       <label>Parcelas</label>
@@ -890,12 +890,8 @@ tbody tr:hover{background:var(--surface-2);}
                 </div>
 
                 <div id="paymentBreakdown" style="margin-top:14px; padding:12px; background:var(--surface); border-radius:8px; border:1px solid var(--line);">
-                  <div id="resultDownPaymentRow" style="display:none; justify-content:space-between; margin-bottom:8px;">
-                    <span style="color:var(--muted); font-size:13px;">Entrada (dinheiro/pix):</span>
-                    <span id="resultDownPayment" class="num" style="font-weight:600;"></span>
-                  </div>
                   <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
-                    <span style="color:var(--muted); font-size:13px;" id="resultInstallmentLabel">Valor da parcela:</span>
+                    <span style="color:var(--muted); font-size:13px;">Valor da parcela:</span>
                     <span id="resultInstallmentValue" class="num" style="font-weight:600;"></span>
                   </div>
                   <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
@@ -1224,14 +1220,40 @@ function showAuthScreen(){ document.getElementById('authScreen').style.display='
 function showApp(){ document.getElementById('authScreen').style.display='none'; document.getElementById('app').style.display='flex'; }
 
 function updateAuthUI(){
-  document.getElementById('authSubmitBtn').textContent = authMode==='login' ? 'Entrar' : 'Criar conta';
-  document.getElementById('authSwitchText').textContent = authMode==='login' ? 'Ainda não tem conta?' : 'Já tem conta?';
-  document.getElementById('authSwitchLink').textContent = authMode==='login' ? 'Criar conta' : 'Entrar';
-  document.getElementById('authSignupFields').style.display = authMode==='login' ? 'none' : 'block';
+  const emailWrap = document.getElementById('authEmailWrap');
+  const passWrap = document.getElementById('authPasswordWrap');
+  const forgotWrap = document.getElementById('authForgotWrap');
+  const newPassWrap = document.getElementById('authNewPasswordWrap');
+  const newPassConfirmWrap = document.getElementById('authNewPasswordConfirmWrap');
+  const submitBtn = document.getElementById('authSubmitBtn');
+  const switchText = document.getElementById('authSwitchText');
+  const switchLink = document.getElementById('authSwitchLink');
+
+  document.getElementById('authSignupFields').style.display = authMode==='signup' ? 'block' : 'none';
+  emailWrap.style.display = (authMode==='reset') ? 'none' : '';
+  passWrap.style.display = (authMode==='login' || authMode==='signup') ? '' : 'none';
+  forgotWrap.style.display = authMode==='login' ? 'block' : 'none';
+  newPassWrap.style.display = authMode==='reset' ? '' : 'none';
+  newPassConfirmWrap.style.display = authMode==='reset' ? '' : 'none';
+
+  if(authMode==='login'){
+    submitBtn.textContent = 'Entrar'; switchText.textContent = 'Ainda não tem conta?'; switchLink.textContent = 'Criar conta'; switchLink.style.display='';
+  } else if(authMode==='signup'){
+    submitBtn.textContent = 'Criar conta'; switchText.textContent = 'Já tem conta?'; switchLink.textContent = 'Entrar'; switchLink.style.display='';
+  } else if(authMode==='recover'){
+    submitBtn.textContent = 'Enviar link de redefinição'; switchText.textContent = ''; switchLink.textContent = 'Voltar para login'; switchLink.style.display='';
+  } else if(authMode==='reset'){
+    submitBtn.textContent = 'Salvar nova senha'; switchText.textContent = ''; switchLink.style.display='none';
+  }
   document.getElementById('authError').style.display='none';
 }
 document.getElementById('authSwitchLink').addEventListener('click', e=>{
-  e.preventDefault(); authMode = authMode==='login' ? 'signup' : 'login'; updateAuthUI();
+  e.preventDefault();
+  authMode = (authMode==='recover') ? 'login' : (authMode==='login' ? 'signup' : 'login');
+  updateAuthUI();
+});
+document.getElementById('authForgotLink').addEventListener('click', ()=>{
+  authMode = 'recover'; updateAuthUI();
 });
 
 function translateAuthError(msg){
@@ -1239,20 +1261,58 @@ function translateAuthError(msg){
   if(/already registered|already exists/i.test(msg)) return 'Este e-mail já está cadastrado. Tente entrar.';
   if(/Password should be|at least 6/i.test(msg)) return 'A senha precisa ter pelo menos 6 caracteres.';
   if(/Unable to validate email/i.test(msg)) return 'E-mail inválido.';
+  if(/rate limit/i.test(msg)) return 'Muitas tentativas. Aguarde um pouco antes de tentar de novo.';
   return msg;
 }
 
 document.getElementById('authSubmitBtn').addEventListener('click', async ()=>{
-  const email = document.getElementById('authEmail').value.trim();
-  const password = document.getElementById('authPassword').value;
   const errEl = document.getElementById('authError');
   errEl.style.display='none';
+  const btn = document.getElementById('authSubmitBtn');
+  const oldTxt = btn.textContent;
+
+  if(authMode==='reset'){
+    const newPass = document.getElementById('authNewPassword').value;
+    const confirmPass = document.getElementById('authNewPasswordConfirm').value;
+    if(!newPass || newPass.length<6){ errEl.style.color='var(--red)'; errEl.textContent='A senha precisa ter pelo menos 6 caracteres.'; errEl.style.display='block'; return; }
+    if(newPass!==confirmPass){ errEl.style.color='var(--red)'; errEl.textContent='As senhas não coincidem.'; errEl.style.display='block'; return; }
+    btn.disabled = true; btn.textContent = 'Aguarde...';
+    try{
+      const {data, error} = await sb.auth.updateUser({password:newPass});
+      if(error) throw error;
+      document.getElementById('authNewPassword').value = '';
+      document.getElementById('authNewPasswordConfirm').value = '';
+      authMode = 'login';
+      showToast('Senha atualizada com sucesso!');
+      await onAuthed(data.user);
+    }catch(e){ errEl.style.color='var(--red)'; errEl.textContent = translateAuthError(e.message); errEl.style.display='block'; }
+    btn.disabled = false; btn.textContent = oldTxt;
+    return;
+  }
+
+  if(authMode==='recover'){
+    const email = document.getElementById('authEmail').value.trim();
+    if(!email){ errEl.style.color='var(--red)'; errEl.textContent='Informe seu e-mail'; errEl.style.display='block'; return; }
+    btn.disabled = true; btn.textContent = 'Aguarde...';
+    try{
+      const redirectTo = window.location.origin + window.location.pathname;
+      const {error} = await sb.auth.resetPasswordForEmail(email, {redirectTo});
+      if(error) throw error;
+      errEl.style.color='var(--teal)';
+      errEl.textContent = 'Link de redefinição enviado! Verifique seu e-mail.';
+      errEl.style.display='block';
+    }catch(e){ errEl.style.color='var(--red)'; errEl.textContent = translateAuthError(e.message); errEl.style.display='block'; }
+    btn.disabled = false; btn.textContent = oldTxt;
+    return;
+  }
+
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
   if(!email || !password){ errEl.style.color='var(--red)'; errEl.textContent='Preencha e-mail e senha'; errEl.style.display='block'; return; }
   if(authMode==='signup' && !document.getElementById('authNome').value.trim()){
     errEl.style.color='var(--red)'; errEl.textContent='Informe seu nome completo'; errEl.style.display='block'; return;
   }
-  const btn = document.getElementById('authSubmitBtn');
-  const oldTxt = btn.textContent; btn.disabled = true; btn.textContent = 'Aguarde...';
+  btn.disabled = true; btn.textContent = 'Aguarde...';
   try{
     let result;
     if(authMode==='login'){
@@ -2795,7 +2855,7 @@ function renderSupplierPartsFiltered(){
   } else {
     document.getElementById('supplierPartsEmpty').style.display = 'none';
     document.getElementById('supplierPartsBody').innerHTML = supplierParts.map(p=>`
-      <tr data-generate-part="${p.id}" style="cursor:pointer;" title="Clique para gerar orçamento com esta peça">
+      <tr data-generate-part="${p.id}" style="cursor:pointer;" title="Clique para adicionar ao orçamento">
         <td><b>${esc(p.nome)}</b>${p.categoria ? `<div class="subtle">${esc(p.categoria)}</div>` : ''}</td>
         <td class="right num">${fmt(p.preco)}</td>
         <td class="center t-actions">
@@ -3117,49 +3177,26 @@ function updatePaymentBreakdown(){
   const fee = getCurrentFee();
   const feeOnClient = document.getElementById('feeResponsibility').value === 'cliente';
 
-  // Entrada em dinheiro/pix (não tem taxa; só se aplica quando o método é cartão)
-  let downPayment = 0;
-  if(method === 'cartao'){
-    downPayment = parseFloat(document.getElementById('cardDownPayment').value) || 0;
-    if(downPayment < 0) downPayment = 0;
-    if(downPayment > currentBudgetBase) downPayment = currentBudgetBase;
-  }
-  const remainderBase = currentBudgetBase - downPayment; // parte que ainda falta receber, via cartão
-
-  let clientTotal, feeAmount, profit, cardClientPortion;
+  let clientTotal, feeAmount, profit;
   if(fee <= 0){
-    // Dinheiro / Pix: sem taxa, sem entrada aplicável
+    // Dinheiro / Pix: sem taxa
     clientTotal = currentBudgetBase;
     feeAmount = 0;
     profit = currentBudgetBase - currentBudgetCost;
-    cardClientPortion = 0;
   } else if(feeOnClient){
-    // Taxa repassada: só sobre a parte que passa no cartão
-    cardClientPortion = remainderBase > 0 ? (remainderBase / (1 - fee)) : 0;
-    feeAmount = cardClientPortion - remainderBase;
-    clientTotal = downPayment + cardClientPortion;
+    // Taxa repassada: o cliente paga mais, para que você receba o valor cheio do orçamento
+    clientTotal = currentBudgetBase / (1 - fee);
+    feeAmount = clientTotal - currentBudgetBase;
     profit = currentBudgetBase - currentBudgetCost;
   } else {
-    // Você assume a taxa: cliente paga o valor normal (entrada + saldo), taxa sai do seu lucro
-    cardClientPortion = remainderBase;
-    feeAmount = remainderBase * fee;
-    clientTotal = downPayment + cardClientPortion;
-    profit = (downPayment + remainderBase * (1 - fee)) - currentBudgetCost;
+    // Você assume a taxa: cliente paga o valor normal do orçamento, seu lucro diminui
+    clientTotal = currentBudgetBase;
+    feeAmount = currentBudgetBase * fee;
+    profit = (currentBudgetBase - feeAmount) - currentBudgetCost;
   }
-  const installmentValue = n > 0 ? (cardClientPortion / n) : 0;
-
-  const dpRow = document.getElementById('resultDownPaymentRow');
-  if(downPayment > 0){
-    dpRow.style.display = 'flex';
-    document.getElementById('resultDownPayment').textContent = fmt(downPayment);
-  } else {
-    dpRow.style.display = 'none';
-  }
-  document.getElementById('resultInstallmentLabel').textContent =
-    downPayment > 0 ? 'Valor no cartão (parcela):' : 'Valor da parcela:';
+  const installmentValue = clientTotal / n;
 
   document.getElementById('resultInstallmentValue').textContent =
-    (remainderBase <= 0 && method === 'cartao') ? 'Nada a passar no cartão' :
     (n > 1 ? n + 'x de ' : '') + fmt(installmentValue);
   document.getElementById('resultFee').textContent =
     fee > 0 ? (fmt(feeAmount) + ' (' + (fee*100).toFixed(2).replace('.', ',') + '%)' + (feeOnClient ? ' — no cliente' : ' — por sua conta')) : 'Sem taxa';
@@ -3167,39 +3204,91 @@ function updatePaymentBreakdown(){
   document.getElementById('resultProfit').textContent = fmt(profit);
 }
 
-function generateBudgetForPart(part, resetPayment = true){
-  const supplier = state.suppliers.find(s=>s.id===part.supplierId);
+let budgetCart = []; // {id, nome, supplierNome, custo}
+
+function renderBudgetCart(){
+  const empty = document.getElementById('budgetEmpty');
+  const box = document.getElementById('resultBox');
+  const clearBtn = document.getElementById('btnClearBudget');
+
+  if(budgetCart.length === 0){
+    empty.style.display = '';
+    box.style.display = 'none';
+    clearBtn.style.display = 'none';
+    lastGeneratedPartId = null;
+    return;
+  }
+  empty.style.display = 'none';
+  box.style.display = 'block';
+  clearBtn.style.display = '';
+
   const margin = parseFloat(document.getElementById('marginProfit').value) || 30;
-  const finalPrice = part.preco * (1 + margin/100);
 
-  lastGeneratedPartId = part.id;
-  currentBudgetBase = finalPrice;
-  currentBudgetCost = part.preco;
+  document.getElementById('budgetCartList').innerHTML = budgetCart.map(it=>{
+    const preco = it.custo * (1 + margin/100);
+    return `<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--line);">
+      <div>
+        <div style="font-weight:600;">${esc(it.nome)}</div>
+        <div class="subtle">${esc(it.supplierNome)} · custo ${fmt(it.custo)}</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span class="num" style="font-weight:600;">${fmt(preco)}</span>
+        <button class="icon-btn btn-danger" type="button" data-remove-budget-item="${it.id}" title="Remover">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>`;
+  }).join('');
 
-  document.getElementById('resultPart').textContent = part.nome;
-  document.getElementById('resultSupplier').textContent = supplier ? supplier.nome : '—';
-  document.getElementById('resultCost').textContent = fmt(part.preco);
+  const totalCusto = budgetCart.reduce((s,it)=> s + it.custo, 0);
+  const totalComMargem = budgetCart.reduce((s,it)=> s + it.custo * (1 + margin/100), 0);
+
+  document.getElementById('resultCost').textContent = fmt(totalCusto);
   document.getElementById('resultMargin').textContent = margin + '%';
-  document.getElementById('resultPrice').textContent = fmt(finalPrice);
-  document.getElementById('budgetEmpty').style.display = 'none';
-  document.getElementById('resultBox').style.display = 'block';
+  document.getElementById('resultPrice').textContent = fmt(totalComMargem);
 
-  // Reseta forma de pagamento para Dinheiro apenas ao gerar um orçamento novo
-  if(resetPayment){
+  currentBudgetCost = totalCusto;
+  currentBudgetBase = totalComMargem;
+  updatePaymentBreakdown();
+}
+
+function addPartToBudgetCart(part){
+  if(budgetCart.find(it=>it.id===part.id)){
+    showToast('Essa peça já está no orçamento');
+    return;
+  }
+  const wasEmpty = budgetCart.length === 0;
+  const supplier = state.suppliers.find(s=>s.id===part.supplierId);
+  budgetCart.push({id:part.id, nome:part.nome, supplierNome: supplier ? supplier.nome : '—', custo:part.preco});
+  lastGeneratedPartId = part.id;
+
+  // Reseta forma de pagamento só quando o orçamento estava vazio (começando um novo)
+  if(wasEmpty){
     document.getElementById('paymentMethod').value = 'dinheiro';
     document.getElementById('cardType').value = 'debito';
     document.getElementById('cardInstallments').value = '1';
     document.getElementById('feeResponsibility').value = 'cliente';
-    document.getElementById('cardDownPayment').value = '0';
   }
-  updatePaymentBreakdown();
+  renderBudgetCart();
+  showToast(`"${part.nome}" adicionada ao orçamento`);
 }
+
+document.getElementById('budgetCartList').addEventListener('click', e=>{
+  const btn = e.target.closest('[data-remove-budget-item]');
+  if(!btn) return;
+  budgetCart = budgetCart.filter(it=>it.id!==btn.dataset.removeBudgetItem);
+  renderBudgetCart();
+});
+
+document.getElementById('btnClearBudget').addEventListener('click', ()=>{
+  budgetCart = [];
+  renderBudgetCart();
+});
 
 document.getElementById('paymentMethod').addEventListener('change', updatePaymentBreakdown);
 document.getElementById('cardType').addEventListener('change', updatePaymentBreakdown);
 document.getElementById('cardInstallments').addEventListener('change', updatePaymentBreakdown);
 document.getElementById('feeResponsibility').addEventListener('change', updatePaymentBreakdown);
-document.getElementById('cardDownPayment').addEventListener('input', updatePaymentBreakdown);
 
 document.getElementById('btnAddSupplier').addEventListener('click', addSupplier);
 document.getElementById('btnAddPart').addEventListener('click', addPart);
@@ -3211,14 +3300,9 @@ document.getElementById('supplierPartsSearch').addEventListener('input', renderS
 document.getElementById('supplierPartsSort').addEventListener('change', renderSupplierPartsFiltered);
 document.getElementById('supplierPartsCategoryFilter').addEventListener('change', renderSupplierPartsFiltered);
 
-document.getElementById('marginProfit').addEventListener('change', ()=>{
-  if(lastGeneratedPartId){
-    const part = state.supplierParts.find(p=>p.id===lastGeneratedPartId);
-    if(part) generateBudgetForPart(part, false);
-  }
-});
+document.getElementById('marginProfit').addEventListener('change', renderBudgetCart);
 
-// Listener delegado (único) para editar/deletar/whatsapp/clicar-e-gerar-orçamento das peças da tabela do fornecedor aberto
+// Listener delegado (único) para editar/deletar/whatsapp/clicar-e-adicionar-ao-orçamento das peças da tabela do fornecedor aberto
 document.getElementById('supplierPartsTable').addEventListener('click', e=>{
   const edit = e.target.closest('[data-edit-part]');
   const del = e.target.closest('[data-delete-part]');
@@ -3229,7 +3313,7 @@ document.getElementById('supplierPartsTable').addEventListener('click', e=>{
   const row = e.target.closest('[data-generate-part]');
   if(row){
     const part = state.supplierParts.find(p=>p.id===row.dataset.generatePart);
-    if(part) generateBudgetForPart(part);
+    if(part) addPartToBudgetCart(part);
   }
 });
 
