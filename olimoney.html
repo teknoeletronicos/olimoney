@@ -907,6 +907,11 @@ tbody tr:hover{background:var(--surface-2);}
                     <span id="resultProfit" class="num" style="font-weight:700; font-size:16px; color:var(--teal);"></span>
                   </div>
                 </div>
+
+                <button class="btn btn-primary" id="btnApproveBudget" style="width:100%; justify-content:center; margin-top:16px;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+                  Cliente aprovou — criar Ordem de Serviço
+                </button>
               </div>
             </div>
           </div>
@@ -2151,12 +2156,13 @@ function openMediaModal(order){
   openModal(()=> true);
 }
 
-function openOrderModal(order){
-  const editing = !!order;
-  order = order || {id:null, cliente:'', telefone:'', cpf:'', rua:'', numero:'', bairro:'', senhaAparelho:'',
+function openOrderModal(orderOrPrefill, forceNew){
+  const editing = !!orderOrPrefill && !forceNew;
+  const defaults = {id:null, cliente:'', telefone:'', cpf:'', rua:'', numero:'', bairro:'', senhaAparelho:'',
     aparelho:'', defeito:'', valorServico:0, custoPecas:0,
     status:'Aberta', dataAbertura:todayISO(), pago:false, dataPagamento:'', observacoes:'',
     garantiaDias:90, garantiaAte:'', retornouGarantia:false, dataRetornoGarantia:'', checklist:{}};
+  const order = editing ? orderOrPrefill : Object.assign({}, defaults, orderOrPrefill||{});
   let checklistState = {};
   CHECKLIST_ITEMS.forEach(it=> checklistState[it.key] = (order.checklist && order.checklist[it.key]) || 'nt');
   document.getElementById('modalTitle').textContent = editing ? 'Editar Ordem de Serviço' : 'Nova Ordem de Serviço';
@@ -3283,6 +3289,40 @@ document.getElementById('budgetCartList').addEventListener('click', e=>{
 document.getElementById('btnClearBudget').addEventListener('click', ()=>{
   budgetCart = [];
   renderBudgetCart();
+});
+
+document.getElementById('btnApproveBudget').addEventListener('click', ()=>{
+  if(budgetCart.length===0) return;
+
+  const method = document.getElementById('paymentMethod').value;
+  const cardType = document.getElementById('cardType').value;
+  const isParceladoCredito = (method === 'cartao' && cardType === 'credito');
+  const n = isParceladoCredito ? (parseInt(document.getElementById('cardInstallments').value, 10) || 1) : 1;
+  const fee = getCurrentFee();
+  const feeOnClient = document.getElementById('feeResponsibility').value === 'cliente';
+
+  let clientTotal;
+  if(fee <= 0) clientTotal = currentBudgetBase;
+  else if(feeOnClient) clientTotal = currentBudgetBase / (1 - fee);
+  else clientTotal = currentBudgetBase;
+
+  const pagamentoLabelMap = {dinheiro:'Dinheiro', pix:'Pix', cartao: cardType==='credito' ? 'Cartão de Crédito' : 'Cartão de Débito'};
+  let pagamentoTxt = pagamentoLabelMap[method] || method;
+  if(isParceladoCredito) pagamentoTxt += ` em ${n}x de ${fmt(clientTotal/n)}`;
+
+  const pecasTxt = budgetCart.map(it=>`${it.nome} (${it.supplierNome})`).join(', ');
+  const observacoes = `Orçamento aprovado — Peças: ${pecasTxt}. Forma de pagamento: ${pagamentoTxt}. Total: ${fmt(clientTotal)}.`;
+
+  const prefill = {
+    defeito: pecasTxt,
+    valorServico: Math.round(clientTotal*100)/100,
+    custoPecas: Math.round(currentBudgetCost*100)/100,
+    observacoes
+  };
+
+  setView('orders');
+  openOrderModal(prefill, true);
+  showToast('Orçamento importado — confira os dados e salve a ordem');
 });
 
 document.getElementById('paymentMethod').addEventListener('change', updatePaymentBreakdown);
