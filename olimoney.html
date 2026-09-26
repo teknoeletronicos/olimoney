@@ -1005,12 +1005,12 @@ function showToast(msg){
 function productFromDb(r){
   return {id:r.id, nome:r.nome, categoria:r.categoria, marca:r.marca||'', modelo:r.modelo||'', cor:r.cor||'',
     codigoBarras:r.codigo_barras||'', precoCusto:Number(r.preco_custo||0), precoVenda:Number(r.preco_venda||0),
-    estoque:Number(r.estoque||0), estoqueMinimo:Number(r.estoque_minimo||0)};
+    estoque:Number(r.estoque||0), estoqueMinimo:Number(r.estoque_minimo||0), observacoes:r.observacoes||''};
 }
 function productToDb(p){
   return {nome:p.nome, categoria:p.categoria, marca:p.marca, modelo:p.modelo, cor:p.cor,
     codigo_barras:p.codigoBarras, preco_custo:p.precoCusto, preco_venda:p.precoVenda,
-    estoque:p.estoque, estoque_minimo:p.estoqueMinimo};
+    estoque:p.estoque, estoque_minimo:p.estoqueMinimo, observacoes:p.observacoes};
 }
 function orderFromDb(r){
   return {id:r.id, cliente:r.cliente, telefone:r.telefone||'', cpf:r.cpf||'', rua:r.rua||'', numero:r.numero||'',
@@ -2314,6 +2314,7 @@ function renderStock(){
     return `<tr>
       <td>
         <b>${p.cor ? `<span class="color-dot" style="background:${esc(p.cor)}"></span>` : ''}${esc(p.nome)}</b>
+        ${p.observacoes ? `<svg title="${esc(p.observacoes)}" viewBox="0 0 24 24" fill="none" stroke="var(--copper-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:middle;margin-left:5px;cursor:help;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>` : ''}
         ${subParts ? `<div class="subtle">${esc(subParts)}</div>` : ''}
         ${p.codigoBarras ? `<div class="subtle mono">${esc(p.codigoBarras)}</div>` : ''}
       </td>
@@ -2355,7 +2356,7 @@ function categoryOptionsHtml(){
 
 function openProductModal(product){
   const editing = !!product;
-  product = product || {id:null, nome:'', categoria:'', marca:'', modelo:'', cor:'', codigoBarras:'', precoCusto:0, precoVenda:0, estoque:0, estoqueMinimo:0};
+  product = product || {id:null, nome:'', categoria:'', marca:'', modelo:'', cor:'', codigoBarras:'', precoCusto:0, precoVenda:0, estoque:0, estoqueMinimo:0, observacoes:''};
   document.getElementById('modalTitle').textContent = editing ? 'Editar Produto' : 'Novo Produto';
   document.getElementById('modalBody').innerHTML = `
     <div class="form-grid">
@@ -2373,6 +2374,10 @@ function openProductModal(product){
       <div class="field"><label>Preço de venda (R$)</label><input id="f_pvenda" type="number" step="0.01" min="0" value="${product.precoVenda}"></div>
       <div class="field"><label>Estoque atual</label><input id="f_estoque" type="number" step="1" min="0" value="${product.estoque}"></div>
       <div class="field"><label>Estoque mínimo</label><input id="f_estmin" type="number" step="1" min="0" value="${product.estoqueMinimo}"></div>
+      <div class="field full">
+        <label>Comentários / condições de venda</label>
+        <textarea id="f_obs" rows="3" placeholder="Ex: Aceito cartão de crédito em até 6x sem juros. No Pix/dinheiro, R$ 950. Recursos: 128GB, tela AMOLED...">${esc(product.observacoes||'')}</textarea>
+      </div>
     </div>`;
   openModal(async ()=>{
     const nome = document.getElementById('f_nome').value.trim();
@@ -2387,6 +2392,7 @@ function openProductModal(product){
     product.precoVenda = Number(document.getElementById('f_pvenda').value||0);
     product.estoque = Number(document.getElementById('f_estoque').value||0);
     product.estoqueMinimo = Number(document.getElementById('f_estmin').value||0);
+    product.observacoes = document.getElementById('f_obs').value.trim();
     try{
       if(!editing){
         const payload = Object.assign(productToDb(product), {user_id: currentUser.id});
