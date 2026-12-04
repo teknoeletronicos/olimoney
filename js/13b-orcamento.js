@@ -148,6 +148,7 @@ function addPartToBudgetCart(part){
 function toggleBudgetPart(partId){
   const part = state.supplierParts.find(p=>p.id===partId);
   if(!part) return;
+  if(!part.disponivel){ showToast('Peça não disponível no fornecedor — envie uma mensagem para perguntar'); return; }
   if(budgetCart.some(it=>it.id===partId)){ budgetCart = budgetCart.filter(it=>it.id!==partId); renderBudgetCart(); }
   else addPartToBudgetCart(part);
 }

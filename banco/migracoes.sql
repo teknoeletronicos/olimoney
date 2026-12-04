@@ -23,3 +23,7 @@ alter table public.profiles add column if not exists empresa  text;
 alter table public.products add column if not exists controla_estoque boolean not null default true;
 -- Marca automaticamente como "sem controle" os produtos que você já cadastrou com quantidade gigante (999999 ou mais)
 update public.products set controla_estoque = false, estoque = 0, estoque_minimo = 0 where estoque >= 999999;
+
+-- Peças de fornecedor: disponibilidade informada pelo fornecedor
+alter table public.supplier_parts add column if not exists disponivel boolean not null default true;
+alter table public.supplier_parts add column if not exists qtd_fornecedor integer;

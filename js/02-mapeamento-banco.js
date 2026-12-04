@@ -115,8 +115,15 @@ async function fetchAllData(){
 
 function supplierFromDb(r){ return {id:r.id, nome:r.nome, contato:r.contato||'', whatsapp:r.whatsapp||''}; }
 function supplierToDb(s){ return {nome:s.nome, contato:s.contato, whatsapp:s.whatsapp}; }
-function partFromDb(r){ return {id:r.id, supplierId:r.supplier_id, nome:r.nome, preco:Number(r.preco||0), categoria:r.categoria||''}; }
-function partToDb(p){ return {supplier_id:p.supplierId, nome:p.nome, preco:p.preco, categoria:p.categoria}; }
+/* disponivel = false -> o fornecedor está sem a peça; qtdFornecedor = unidades que ele tem (null se não informado) */
+function partFromDb(r){ return {id:r.id, supplierId:r.supplier_id, nome:r.nome, preco:Number(r.preco||0), categoria:r.categoria||'',
+  disponivel: r.disponivel !== false, qtdFornecedor: r.qtd_fornecedor==null ? null : Number(r.qtd_fornecedor)}; }
+function partToDb(p){
+  const o = {supplier_id:p.supplierId, nome:p.nome, preco:p.preco, categoria:p.categoria};
+  if(p.disponivel !== undefined) o.disponivel = p.disponivel;          // só envia quando informado
+  if(p.qtdFornecedor !== undefined) o.qtd_fornecedor = p.qtdFornecedor;
+  return o;
+}
 function partCategoryOptionsHtml(){
   const defaults = ['Tela','Subplaca','Bateria','Câmera','Conector de Carga','Alto-falante','Microfone','Flex','Carcaça','Botão','Sensor','Outros'];
   const fromParts = state.supplierParts.map(p=>p.categoria).filter(Boolean);

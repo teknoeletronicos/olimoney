@@ -604,3 +604,8 @@ svg text{font-family:'Plus Jakarta Sans',system-ui,sans-serif;}
   .prices-layout{grid-template-columns:1fr;}
   .budget-panel{position:static;}
 }
+.part-off{cursor:default; background:var(--surface-2);}
+.part-off td b{color:var(--muted); font-weight:600;}
+.part-off .part-cost,.part-off .part-sale{color:var(--muted); font-weight:500;}
+.part-off:hover{background:var(--surface-2) !important;}
+.part-row .pill{margin-left:6px; vertical-align:1px;}
