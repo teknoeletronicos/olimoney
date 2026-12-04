@@ -6,12 +6,15 @@
 function productFromDb(r){
   return {id:r.id, nome:r.nome, categoria:r.categoria, marca:r.marca||'', modelo:r.modelo||'', cor:r.cor||'',
     codigoBarras:r.codigo_barras||'', precoCusto:Number(r.preco_custo||0), precoVenda:Number(r.preco_venda||0),
-    estoque:Number(r.estoque||0), estoqueMinimo:Number(r.estoque_minimo||0), observacoes:r.observacoes||''};
+    estoque:Number(r.estoque||0), estoqueMinimo:Number(r.estoque_minimo||0), observacoes:r.observacoes||'',
+    /* false = produto "sem controle de quantidade" (película, capinha...). Registros antigos sem a coluna contam como controlados. */
+    controlaEstoque: r.controla_estoque !== false};
 }
 function productToDb(p){
   return {nome:p.nome, categoria:p.categoria, marca:p.marca, modelo:p.modelo, cor:p.cor,
     codigo_barras:p.codigoBarras, preco_custo:p.precoCusto, preco_venda:p.precoVenda,
-    estoque:p.estoque, estoque_minimo:p.estoqueMinimo, observacoes:p.observacoes};
+    estoque:p.estoque, estoque_minimo:p.estoqueMinimo, observacoes:p.observacoes,
+    controla_estoque:p.controlaEstoque};
 }
 function orderFromDb(r){
   return {id:r.id, cliente:r.cliente, telefone:r.telefone||'', cpf:r.cpf||'', rua:r.rua||'', numero:r.numero||'',

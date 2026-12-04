@@ -96,7 +96,7 @@ function renderChart(){
 
 function renderLowStock(){
   const el = document.getElementById('lowStockList');
-  const low = state.products.filter(p=>Number(p.estoque) <= Number(p.estoqueMinimo||0));
+  const low = state.products.filter(p=>p.controlaEstoque && Number(p.estoque) <= Number(p.estoqueMinimo||0));
   if(low.length===0){
     el.innerHTML = `<div class="empty" style="padding:20px 4px;">
       <div class="empty-title">Estoque saudável</div>

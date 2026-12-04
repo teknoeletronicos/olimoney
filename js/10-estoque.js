@@ -10,8 +10,9 @@ document.getElementById('btnNewProduct').addEventListener('click', ()=>openProdu
 document.getElementById('stockCategory').addEventListener('change', renderStock);
 document.getElementById('stockStatus').addEventListener('change', renderStock);
 
-/* Situação de um produto: 'zero' (acabou), 'low' (no/abaixo do mínimo) ou 'ok' */
+/* Situação de um produto: 'free' (sem controle), 'zero' (acabou), 'low' (no/abaixo do mínimo) ou 'ok' */
 function stockStatusOf(p){
+  if(!p.controlaEstoque) return 'free';   // sem controle de quantidade (película, capinha...)
   const q = Number(p.estoque), min = Number(p.estoqueMinimo||0);
   if(q <= 0) return 'zero';
   if(q <= min) return 'low';
@@ -19,14 +20,15 @@ function stockStatusOf(p){
 }
 
 function renderStockKpis(){
-  const prods = state.products;
+  const all = state.products;
+  const prods = all.filter(p=>p.controlaEstoque);   // só produtos com controle entram nos totais
   const units = prods.reduce((s,p)=>s+Number(p.estoque||0),0);
   const costValue = prods.reduce((s,p)=>s+Number(p.estoque||0)*Number(p.precoCusto||0),0);
   const saleValue = prods.reduce((s,p)=>s+Number(p.estoque||0)*Number(p.precoVenda||0),0);
   const low = prods.filter(p=>stockStatusOf(p)==='low').length;
   const zero = prods.filter(p=>stockStatusOf(p)==='zero').length;
   document.getElementById('stockKpis').innerHTML = `
-    <div class="kpi k-revenue"><div class="kpi-label">Produtos cadastrados</div><div class="kpi-value">${prods.length}</div><div class="kpi-note">${units} unidades em estoque</div></div>
+    <div class="kpi k-revenue"><div class="kpi-label">Produtos cadastrados</div><div class="kpi-value">${all.length}</div><div class="kpi-note">${units} unidades em estoque${all.length>prods.length ? ` · ${all.length-prods.length} sem controle` : ''}</div></div>
     <div class="kpi k-cost"><div class="kpi-label">Valor em estoque (custo)</div><div class="kpi-value">${fmt(costValue)}</div><div class="kpi-note">Quanto você investiu nas peças e produtos</div></div>
     <div class="kpi k-profit"><div class="kpi-label">Valor em estoque (venda)</div><div class="kpi-value">${fmt(saleValue)}</div><div class="kpi-note">Lucro potencial: ${fmt(saleValue-costValue)}</div></div>
     <div class="kpi k-expense"><div class="kpi-label">Precisam de reposição</div><div class="kpi-value">${low+zero}</div><div class="kpi-note">${zero} sem estoque · ${low} com estoque baixo</div></div>`;
@@ -60,8 +62,8 @@ function renderStock(){
   document.getElementById('stockTableBody').innerHTML = list.map(p=>{
     const margin = p.precoVenda>0 ? ((p.precoVenda-p.precoCusto)/p.precoVenda*100) : 0;
     const st = stockStatusOf(p);
-    const stPill = st==='zero' ? 'pill-red' : st==='low' ? 'pill-amber' : 'pill-teal';
-    const stText = st==='zero' ? 'Sem estoque' : `${p.estoque} un.`;
+    const stPill = st==='zero' ? 'pill-red' : st==='low' ? 'pill-amber' : st==='free' ? 'pill-muted' : 'pill-teal';
+    const stText = st==='zero' ? 'Sem estoque' : st==='free' ? 'Sem controle' : `${p.estoque} un.`;
     const marginPill = margin>=40 ? 'pill-teal' : margin>=20 ? 'pill-amber' : 'pill-red';
     const subParts = [p.marca, p.modelo].filter(Boolean).join(' · ');
     return `<tr>
@@ -112,7 +114,7 @@ function categoryOptionsHtml(){
 
 function openProductModal(product){
   const editing = !!product;
-  product = product || {id:null, nome:'', categoria:'', marca:'', modelo:'', cor:'', codigoBarras:'', precoCusto:0, precoVenda:0, estoque:0, estoqueMinimo:0, observacoes:''};
+  product = product || {id:null, nome:'', categoria:'', marca:'', modelo:'', cor:'', codigoBarras:'', precoCusto:0, precoVenda:0, estoque:0, estoqueMinimo:0, observacoes:'', controlaEstoque:true};
   document.getElementById('modalTitle').textContent = editing ? 'Editar Produto' : 'Novo Produto';
   document.getElementById('modalBody').innerHTML = `
     <div class="form-grid">
@@ -128,13 +130,24 @@ function openProductModal(product){
       <div class="field"><label>Código de barras (opcional)</label><input id="f_barcode" value="${esc(product.codigoBarras||'')}" placeholder="Escaneie ou digite"></div>
       <div class="field"><label>Preço de custo (R$)</label><input id="f_pcusto" type="number" step="0.01" min="0" value="${product.precoCusto}"></div>
       <div class="field"><label>Preço de venda (R$)</label><input id="f_pvenda" type="number" step="0.01" min="0" value="${product.precoVenda}"></div>
-      <div class="field"><label>Estoque atual</label><input id="f_estoque" type="number" step="1" min="0" value="${product.estoque}"></div>
-      <div class="field"><label>Estoque mínimo</label><input id="f_estmin" type="number" step="1" min="0" value="${product.estoqueMinimo}"></div>
+      <div class="field full">
+        <label class="checkbox-row" style="text-transform:none; cursor:pointer;">
+          <input type="checkbox" id="f_controla" ${product.controlaEstoque ? 'checked' : ''}>
+          <span><b>Controlar quantidade em estoque</b><br><span class="subtle">Desmarque para películas, capinhas e itens de muita variedade: o produto só existe para registrar a venda, sem quantidade.</span></span>
+        </label>
+      </div>
+      <div class="field" data-stock-field><label>Estoque atual</label><input id="f_estoque" type="number" step="1" min="0" value="${product.estoque}"></div>
+      <div class="field" data-stock-field><label>Estoque mínimo</label><input id="f_estmin" type="number" step="1" min="0" value="${product.estoqueMinimo}"></div>
       <div class="field full">
         <label>Comentários / condições de venda</label>
         <textarea id="f_obs" rows="3" placeholder="Ex: Aceito cartão de crédito em até 6x sem juros. No Pix/dinheiro, R$ 950. Recursos: 128GB, tela AMOLED...">${esc(product.observacoes||'')}</textarea>
       </div>
     </div>`;
+  /* mostra/esconde os campos de quantidade conforme a caixa "Controlar quantidade" */
+  const controlaEl = document.getElementById('f_controla');
+  const syncStockFields = ()=> document.querySelectorAll('[data-stock-field]').forEach(el=> el.style.display = controlaEl.checked ? '' : 'none');
+  controlaEl.addEventListener('change', syncStockFields); syncStockFields();
+
   openModal(async ()=>{
     const nome = document.getElementById('f_nome').value.trim();
     if(!nome){ showToast('Informe o nome do produto'); return false; }
@@ -146,8 +159,11 @@ function openProductModal(product){
     product.codigoBarras = document.getElementById('f_barcode').value.trim();
     product.precoCusto = Number(document.getElementById('f_pcusto').value||0);
     product.precoVenda = Number(document.getElementById('f_pvenda').value||0);
-    product.estoque = Number(document.getElementById('f_estoque').value||0);
-    product.estoqueMinimo = Number(document.getElementById('f_estmin').value||0);
+    product.controlaEstoque = controlaEl.checked;
+    if(product.controlaEstoque){
+      product.estoque = Number(document.getElementById('f_estoque').value||0);
+      product.estoqueMinimo = Number(document.getElementById('f_estmin').value||0);
+    } else { product.estoque = 0; product.estoqueMinimo = 0; }   // sem controle: zera para não confundir
     product.observacoes = document.getElementById('f_obs').value.trim();
     try{
       if(!editing){

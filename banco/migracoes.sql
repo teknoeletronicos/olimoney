@@ -18,3 +18,8 @@ alter table public.supplier_parts add column if not exists categoria text;
 alter table public.profiles add column if not exists nome     text;
 alter table public.profiles add column if not exists telefone text;
 alter table public.profiles add column if not exists empresa  text;
+
+-- Produtos sem controle de quantidade (película, capinha...)
+alter table public.products add column if not exists controla_estoque boolean not null default true;
+-- Marca automaticamente como "sem controle" os produtos que você já cadastrou com quantidade gigante (999999 ou mais)
+update public.products set controla_estoque = false, estoque = 0, estoque_minimo = 0 where estoque >= 999999;

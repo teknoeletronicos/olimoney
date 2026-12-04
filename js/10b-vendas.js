@@ -68,10 +68,12 @@ function openCartModal(preselectProductId){
       || (p.modelo||'').toLowerCase().includes(q) || (p.cor||'').toLowerCase().includes(q)
       || (p.categoria||'').toLowerCase().includes(q) || (p.codigoBarras||'').toLowerCase().includes(q));
     /* produtos com estoque primeiro, depois alfabético */
-    list.sort((a,b)=> (Number(b.estoque)>0) - (Number(a.estoque)>0) || a.nome.localeCompare(b.nome));
+    list.sort((a,b)=> (availableOf(b)>0) - (availableOf(a)>0) || a.nome.localeCompare(b.nome));
     return list;
   }
 
+  /* quantas unidades ainda podem ser vendidas (Infinity = produto sem controle de quantidade) */
+  function availableOf(p){ return p.controlaEstoque ? Number(p.estoque) - qtyInCart(p.id) : Infinity; }
   function qtyInCart(id){ const it = cart.find(i=>i.produtoId===id); return it ? it.quantidade : 0; }
 
   function renderGrid(){
@@ -79,23 +81,24 @@ function openCartModal(preselectProductId){
     const grid = document.getElementById('pdvGrid');
     if(list.length===0){ grid.innerHTML = `<div class="empty" style="grid-column:1/-1;"><div class="empty-title">Nenhum produto encontrado</div><div>Tente outro nome ou código.</div></div>`; return; }
     grid.innerHTML = list.map(p=>{
-      const left = Number(p.estoque) - qtyInCart(p.id);
+      const left = availableOf(p);
       const detalhes = [p.marca, p.modelo, p.cor].filter(Boolean).join(' · ');
       return `<button type="button" class="pdv-card ${left<=0?'is-out':''}" data-add="${p.id}" ${left<=0?'disabled':''}>
         <div class="pdv-card-name">${esc(p.nome)}</div>
         <div class="subtle">${esc(detalhes || p.categoria || ' ')}</div>
-        <div class="pdv-card-foot"><b class="num">${fmt(p.precoVenda)}</b><span class="${left<=0?'stock-low':'subtle'}">${left<=0?'Sem estoque':left+' un.'}</span></div>
+        <div class="pdv-card-foot"><b class="num">${fmt(p.precoVenda)}</b><span class="${left<=0?'stock-low':'subtle'}">${left<=0?'Sem estoque':(p.controlaEstoque ? left+' un.' : '')}</span></div>
       </button>`;
     }).join('');
   }
 
   /* adiciona 1 unidade (respeitando o estoque) */
   function addToCart(p){
-    if(qtyInCart(p.id)+1 > Number(p.estoque)){ showToast('Sem estoque suficiente de ' + p.nome); return; }
+    if(availableOf(p) < 1){ showToast('Sem estoque suficiente de ' + p.nome); return; }
     const existing = cart.find(it=>it.produtoId===p.id);
     if(existing) existing.quantidade += 1;
     else cart.push({produtoId:p.id, produtoNome:p.nome, marca:p.marca, modelo:p.modelo, cor:p.cor,
-      quantidade:1, precoUnit:p.precoVenda, custoUnit:p.precoCusto, estoqueMax:Number(p.estoque)});
+      quantidade:1, precoUnit:p.precoVenda, custoUnit:p.precoCusto,
+      controla:p.controlaEstoque, estoqueMax:p.controlaEstoque ? Number(p.estoque) : Infinity});
     renderCart(); renderGrid();
   }
 
@@ -107,7 +110,7 @@ function openCartModal(preselectProductId){
     if(!q) return;
     /* leitor de código de barras: código exato tem prioridade */
     const exact = state.products.find(p=>p.codigoBarras && p.codigoBarras.toLowerCase()===q.toLowerCase());
-    const target = exact || matchesOf(q).find(p=>Number(p.estoque)-qtyInCart(p.id)>0);
+    const target = exact || matchesOf(q).find(p=>availableOf(p)>0);
     if(!target){ showToast('Nenhum produto disponível para "' + q + '"'); return; }
     addToCart(target);
     searchEl.value = ''; renderGrid();
@@ -222,7 +225,8 @@ function openCartModal(preselectProductId){
       ));
       const {data:itemRows, error:e2} = await sb.from('sale_items').insert(itemsPayload).select();
       if(e2) throw e2;
-      for(const it of cart){                       // baixa no estoque
+      for(const it of cart){                       // baixa no estoque (só produtos com controle)
+        if(!it.controla) continue;
         const p = state.products.find(p=>p.id===it.produtoId);
         const novoEstoque = Number(p.estoque) - it.quantidade;
         const {error:e3} = await sb.from('products').update({estoque:novoEstoque}).eq('id', p.id);

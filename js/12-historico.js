@@ -42,7 +42,7 @@ async function deleteSale(saleId){
     const items = state.saleItems.filter(si=>si.saleId===saleId);
     for(const it of items){
       const p = state.products.find(p=>p.id===it.produtoId);
-      if(p){
+      if(p && p.controlaEstoque){      // produto sem controle de quantidade não mexe no estoque
         const novoEstoque = Number(p.estoque) + Number(it.quantidade);
         const {error:e1} = await sb.from('products').update({estoque:novoEstoque}).eq('id', p.id);
         if(e1) throw e1;
