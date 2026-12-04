@@ -1,0 +1,122 @@
+/* ============================================================
+   MAPEAMENTO BANCO <-> APP
+   Converte linhas do Postgres (snake_case) para objetos do app (camelCase) e vice-versa: xFromDb / xToDb. Também carrega tudo (fetchAllData).
+   ============================================================ */
+"use strict";
+function productFromDb(r){
+  return {id:r.id, nome:r.nome, categoria:r.categoria, marca:r.marca||'', modelo:r.modelo||'', cor:r.cor||'',
+    codigoBarras:r.codigo_barras||'', precoCusto:Number(r.preco_custo||0), precoVenda:Number(r.preco_venda||0),
+    estoque:Number(r.estoque||0), estoqueMinimo:Number(r.estoque_minimo||0), observacoes:r.observacoes||''};
+}
+function productToDb(p){
+  return {nome:p.nome, categoria:p.categoria, marca:p.marca, modelo:p.modelo, cor:p.cor,
+    codigo_barras:p.codigoBarras, preco_custo:p.precoCusto, preco_venda:p.precoVenda,
+    estoque:p.estoque, estoque_minimo:p.estoqueMinimo, observacoes:p.observacoes};
+}
+function orderFromDb(r){
+  return {id:r.id, cliente:r.cliente, telefone:r.telefone||'', cpf:r.cpf||'', rua:r.rua||'', numero:r.numero||'',
+    bairro:r.bairro||'', senhaAparelho:r.senha_aparelho||'', aparelho:r.aparelho, defeito:r.defeito||'',
+    valorServico:Number(r.valor_servico||0), custoPecas:Number(r.custo_pecas||0), status:r.status,
+    dataAbertura:r.data_abertura, pago:r.pago, dataPagamento:r.data_pagamento||'', observacoes:r.observacoes||'',
+    garantiaDias:r.garantia_dias==null?90:Number(r.garantia_dias), garantiaAte:r.garantia_ate||'',
+    retornouGarantia:!!r.retornou_garantia, dataRetornoGarantia:r.data_retorno_garantia||'',
+    checklist: r.checklist || {}};
+}
+function orderToDb(o){
+  return {cliente:o.cliente, telefone:o.telefone, cpf:o.cpf, rua:o.rua, numero:o.numero, bairro:o.bairro,
+    senha_aparelho:o.senhaAparelho, aparelho:o.aparelho, defeito:o.defeito, valor_servico:o.valorServico,
+    custo_pecas:o.custoPecas, status:o.status, data_abertura:o.dataAbertura, pago:o.pago,
+    data_pagamento:o.dataPagamento||null, observacoes:o.observacoes, garantia_dias:o.garantiaDias,
+    garantia_ate:o.garantiaAte||null, retornou_garantia:o.retornouGarantia,
+    data_retorno_garantia:o.dataRetornoGarantia||null, checklist:o.checklist||{}};
+}
+
+const CHECKLIST_ITEMS = [
+  {key:'tela', label:'Tela / Touch'},
+  {key:'tela_trincada', label:'Tela trincada ou arranhada'},
+  {key:'cam_frontal', label:'Câmera frontal'},
+  {key:'cam_traseira', label:'Câmera traseira'},
+  {key:'flash', label:'Flash'},
+  {key:'alto_falante', label:'Alto-falante (mãos livres)'},
+  {key:'auricular', label:'Auricular (chamada)'},
+  {key:'microfone', label:'Microfone'},
+  {key:'btn_liga', label:'Botão liga/desliga'},
+  {key:'btn_volume', label:'Botões de volume'},
+  {key:'biometria', label:'Biometria (digital/facial)'},
+  {key:'carregamento', label:'Carregamento'},
+  {key:'bateria', label:'Bateria'},
+  {key:'wifi', label:'Wi-Fi'},
+  {key:'bluetooth', label:'Bluetooth'},
+  {key:'sinal', label:'Sinal / Chip'},
+  {key:'vibracao', label:'Vibração'},
+  {key:'sensor_prox', label:'Sensor de proximidade'},
+  {key:'carcaca', label:'Carcaça / tampa traseira'}
+];
+const CHECKLIST_STATUS_LABEL = {ok:'OK', falha:'Falha', nt:'Não testado'};
+
+function expenseFromDb(r){ return {id:r.id, descricao:r.descricao, categoria:r.categoria, valor:Number(r.valor||0), data:r.data}; }
+function expenseToDb(g){ return {descricao:g.descricao, categoria:g.categoria, valor:g.valor, data:g.data}; }
+function saleFromDb(r){
+  return {id:r.id, formaPagamento:r.forma_pagamento||'Dinheiro', desconto:Number(r.desconto||0),
+    taxaMaquina:Number(r.taxa_maquina||0), subtotal:Number(r.subtotal||0), total:Number(r.total||0), data:r.data};
+}
+function saleToDb(s){
+  return {forma_pagamento:s.formaPagamento, desconto:s.desconto, taxa_maquina:s.taxaMaquina,
+    subtotal:s.subtotal, total:s.total, data:s.data};
+}
+function saleItemFromDb(r){
+  return {id:r.id, saleId:r.sale_id, produtoId:r.produto_id, produtoNome:r.produto_nome,
+    marca:r.marca||'', modelo:r.modelo||'', cor:r.cor||'', quantidade:Number(r.quantidade||0),
+    precoUnit:Number(r.preco_unit||0), custoUnit:Number(r.custo_unit||0)};
+}
+function saleItemToDb(si){
+  return {sale_id:si.saleId, produto_id:si.produtoId, produto_nome:si.produtoNome, marca:si.marca,
+    modelo:si.modelo, cor:si.cor, quantidade:si.quantidade, preco_unit:si.precoUnit, custo_unit:si.custoUnit};
+}
+function orderMediaFromDb(r){
+  return {id:r.id, orderId:r.order_id, tipo:r.tipo, etapa:r.etapa, path:r.path, url:r.url, createdAt:r.created_at};
+}
+
+async function fetchAllData(){
+  try{
+    const [pr, or_, ex, sa, si, om, sup, sp] = await Promise.all([
+      sb.from('products').select('*').order('nome'),
+      sb.from('orders').select('*').order('data_abertura', {ascending:false}),
+      sb.from('expenses').select('*').order('data', {ascending:false}),
+      sb.from('sales').select('*').order('data', {ascending:false}),
+      sb.from('sale_items').select('*'),
+      sb.from('order_media').select('*').order('created_at', {ascending:false}),
+      sb.from('suppliers').select('*').order('nome'),
+      sb.from('supplier_parts').select('*')
+    ]);
+    if(pr.error) throw pr.error;
+    if(or_.error) throw or_.error;
+    if(ex.error) throw ex.error;
+    if(sa.error) throw sa.error;
+    if(si.error) throw si.error;
+    if(om.error) throw om.error;
+    if(sup.error) throw sup.error;
+    if(sp.error) throw sp.error;
+    state.products = pr.data.map(productFromDb);
+    state.orders = or_.data.map(orderFromDb);
+    state.expenses = ex.data.map(expenseFromDb);
+    state.sales = sa.data.map(saleFromDb);
+    state.saleItems = si.data.map(saleItemFromDb);
+    state.orderMedia = om.data.map(orderMediaFromDb);
+    state.suppliers = sup.data.map(supplierFromDb);
+    state.supplierParts = sp.data.map(partFromDb);
+  }catch(e){
+    showToast('Erro ao carregar dados: ' + e.message);
+  }
+}
+
+function supplierFromDb(r){ return {id:r.id, nome:r.nome, contato:r.contato||'', whatsapp:r.whatsapp||''}; }
+function supplierToDb(s){ return {nome:s.nome, contato:s.contato, whatsapp:s.whatsapp}; }
+function partFromDb(r){ return {id:r.id, supplierId:r.supplier_id, nome:r.nome, preco:Number(r.preco||0), categoria:r.categoria||''}; }
+function partToDb(p){ return {supplier_id:p.supplierId, nome:p.nome, preco:p.preco, categoria:p.categoria}; }
+function partCategoryOptionsHtml(){
+  const defaults = ['Tela','Subplaca','Bateria','Câmera','Conector de Carga','Alto-falante','Microfone','Flex','Carcaça','Botão','Sensor','Outros'];
+  const fromParts = state.supplierParts.map(p=>p.categoria).filter(Boolean);
+  const all = Array.from(new Set([...defaults, ...fromParts]));
+  return all.map(c=>`<option value="${esc(c)}"></option>`).join('');
+}
