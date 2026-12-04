@@ -11,6 +11,7 @@ function openModal(onSave){
 function closeModal(){
   document.getElementById('modalBackdrop').classList.remove('open');
   document.getElementById('modalSave').textContent = 'Salvar';
+  document.querySelector('#modalBackdrop .modal').classList.remove('modal-wide');   // volta ao tamanho normal
   currentSaveHandler = null;
 }
 document.getElementById('modalClose').addEventListener('click', closeModal);
