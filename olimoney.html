@@ -223,24 +223,42 @@
 
       <!-- ESTOQUE -->
       <section class="view" id="view-stock">
+        <!-- Resumo do estoque (preenchido por renderStock) -->
+        <div class="kpi-row" id="stockKpis"></div>
+
+        <!-- Barra de ações: busca, filtros e botões -->
         <div class="toolbar">
           <div class="field">
-            <label>Buscar</label>
-            <input class="search-input" type="text" id="stockSearch" placeholder="Nome do produto...">
+            <label for="stockSearch">Buscar</label>
+            <input class="search-input" type="text" id="stockSearch" placeholder="Nome, marca, modelo ou código de barras">
+          </div>
+          <div class="field">
+            <label for="stockCategory">Categoria</label>
+            <select id="stockCategory"><option value="">Todas</option></select>
+          </div>
+          <div class="field">
+            <label for="stockStatus">Situação</label>
+            <select id="stockStatus">
+              <option value="">Todas</option>
+              <option value="low">Estoque baixo</option>
+              <option value="zero">Sem estoque</option>
+              <option value="ok">Em estoque</option>
+            </select>
           </div>
           <div style="flex:1"></div>
-          <button class="btn" id="btnNewSale">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M1 1h4l2.6 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>
-            Nova Venda
-          </button>
-          <button class="btn btn-primary" id="btnNewProduct">
+          <button class="btn" id="btnNewProduct">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-            Novo Produto
+            Novo produto
+          </button>
+          <button class="btn btn-primary" id="btnNewSale">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M1 1h4l2.6 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>
+            Nova venda
           </button>
         </div>
+
         <div class="panel" style="padding:0;">
           <div class="table-scroll">
-          <table>
+          <table class="stock-table">
             <thead><tr>
               <th>Produto</th><th>Categoria</th><th class="right">Custo</th><th class="right">Preço</th><th class="right">Margem</th><th class="right">Estoque</th><th></th>
             </tr></thead>
@@ -248,9 +266,10 @@
           </table>
           </div>
           <div class="empty" id="stockEmpty" style="display:none;">
-            <div class="empty-title">Nenhum produto cadastrado</div>
-            <div>Cadastre seus produtos e peças para controlar preço e estoque.</div>
+            <div class="empty-title">Nenhum produto encontrado</div>
+            <div>Cadastre um produto ou ajuste a busca e os filtros.</div>
           </div>
+          <div class="table-foot" id="stockFoot"></div>
         </div>
       </section>
 
@@ -569,6 +588,7 @@
 <script src="js/08-ordens-servico.js"></script>
 <script src="js/09-midia-ordem.js"></script>
 <script src="js/10-estoque.js"></script>
+<script src="js/10b-vendas.js"></script>
 <script src="js/11-gastos.js"></script>
 <script src="js/12-historico.js"></script>
 <script src="js/13-tabela-precos.js"></script>
