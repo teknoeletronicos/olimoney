@@ -18,7 +18,8 @@ js/                    Lógica, um arquivo por assunto, carregados NESTA ordem:
   07-painel                KPIs, gráfico, alertas
   08-ordens-servico        OS, checklist, termo de garantia, impressão
   09-midia-ordem           fotos e vídeos (Storage)
-  10-estoque               produtos e carrinho de vendas
+  10-estoque               produtos, resumo e filtros
+  10b-vendas               tela de venda rápida (PDV)
   11-gastos                despesas
   12-historico             vendas e serviços por período
   13-tabela-precos         fornecedores, peças, orçamento e taxas de cartão

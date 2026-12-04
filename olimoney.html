@@ -369,161 +369,137 @@
 
       <!-- SISTEMA DE FORNECEDORES -->
       <section class="view" id="view-prices">
-        <div class="toolbar">
-          <div style="display:flex; gap:12px; flex-wrap:wrap;">
-            <button class="btn btn-primary" id="btnAddSupplier">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-              Novo fornecedor
-            </button>
-            <button class="btn btn-primary" id="btnAddPart">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-              Adicionar peça
-            </button>
-          </div>
-          <div style="flex:1"></div>
-          <div class="field" style="min-width:160px;">
-            <label>Margem de lucro (%)</label>
-            <input type="number" id="marginProfit" min="0" max="999" step="1" value="30">
-          </div>
+        <!-- Guia rápido: a ordem certa para usar a tela -->
+        <div class="howto" id="howtoBox">
+          <div class="howto-step"><span class="howto-n">1</span><div><b>Escolha o fornecedor</b><div class="subtle">Nas abas abaixo.</div></div></div>
+          <div class="howto-step"><span class="howto-n">2</span><div><b>Adicione as peças</b><div class="subtle">Clique em "Adicionar" em cada peça que o cliente precisa.</div></div></div>
+          <div class="howto-step"><span class="howto-n">3</span><div><b>Confira o preço e envie</b><div class="subtle">Escolha a forma de pagamento, mande no WhatsApp ou crie a OS.</div></div></div>
+          <button class="icon-btn" id="howtoClose" title="Esconder o guia" aria-label="Esconder o guia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
         </div>
 
-        <div class="two-col">
-          <!-- Painel de Fornecedores -->
-          <div class="panel">
-            <div class="panel-title">Fornecedores Cadastrados</div>
-            <div id="suppliersList" style="display:flex; flex-direction:column; gap:8px;"></div>
-            <div class="empty" id="suppliersEmpty">
-              <div class="empty-title">Nenhum fornecedor cadastrado</div>
-              <div>Clique em "Novo fornecedor" para começar</div>
+        <div class="prices-layout">
+          <!-- ===== Coluna esquerda: fornecedores e peças ===== -->
+          <div class="panel" style="padding:0;">
+            <div class="sup-bar">
+              <div class="sup-tabs" id="suppliersList"></div>
+              <button class="btn btn-sm" id="btnAddSupplier" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                Fornecedor
+              </button>
             </div>
 
-            <!-- Tabela de peças do fornecedor selecionado -->
-            <div id="supplierPartsBox" style="display:none; margin-top:20px; padding-top:20px; border-top:1px solid var(--line);">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
-                <div class="panel-title" style="margin:0;">Peças de <span id="selectedSupplierName" style="color:var(--copper);"></span></div>
-                <button class="icon-btn" id="btnCloseSupplierParts" title="Fechar">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
-                </button>
-              </div>
-              <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
-                <input type="text" id="supplierPartsSearch" placeholder="Buscar peça..." style="flex:1; min-width:140px;">
-                <select id="supplierPartsCategoryFilter" style="flex:0 0 auto;">
-                  <option value="">Todas categorias</option>
-                </select>
-                <select id="supplierPartsSort" style="flex:0 0 auto;">
+            <div class="empty" id="suppliersEmpty" style="display:none;">
+              <div class="empty-title">Nenhum fornecedor cadastrado</div>
+              <div>Cadastre quem vende peças para você e depois adicione as peças e preços dele.</div>
+            </div>
+
+            <div id="supplierPartsBox" style="display:none; padding:16px 20px 8px 20px;">
+              <div class="sup-head" id="supplierHeader"></div>
+
+              <div class="parts-tools">
+                <input type="text" id="supplierPartsSearch" placeholder="Buscar peça (ex: A15 tela, subplaca...)" class="search-input" style="flex:1; min-width:180px;">
+                <select id="supplierPartsCategoryFilter"><option value="">Todas as categorias</option></select>
+                <select id="supplierPartsSort">
                   <option value="nome_asc">Nome (A-Z)</option>
                   <option value="nome_desc">Nome (Z-A)</option>
                   <option value="preco_asc">Menor preço</option>
                   <option value="preco_desc">Maior preço</option>
                 </select>
+                <button class="btn btn-primary btn-sm" id="btnAddPart" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                  Adicionar peça
+                </button>
               </div>
-              <div class="subtle" style="margin-bottom:8px;">Clique em uma ou mais peças para adicionar ao orçamento</div>
-              <div class="table-scroll" style="max-height:300px;">
+              <div class="subtle" id="supplierPartsCount" style="margin:8px 0;"></div>
+
+              <div class="table-scroll parts-scroll">
                 <table id="supplierPartsTable">
                   <thead>
                     <tr>
-                      <th style="width:50%">Peça</th>
-                      <th style="width:20%" class="right">Preço</th>
-                      <th style="width:30%" class="center">Ações</th>
+                      <th>Peça</th>
+                      <th class="right">Custo</th>
+                      <th class="right">Venda sugerida</th>
+                      <th></th>
                     </tr>
                   </thead>
                   <tbody id="supplierPartsBody"></tbody>
                 </table>
               </div>
-              <div class="empty" id="supplierPartsEmpty" style="display:none; margin-top:12px;">
-                <div class="empty-title" style="font-size:13px;">Nenhuma peça cadastrada</div>
+              <div class="empty" id="supplierPartsEmpty" style="display:none;">
+                <div class="empty-title"></div>
+                <div class="empty-sub"></div>
               </div>
             </div>
           </div>
 
-          <!-- Painel de Orçamento -->
-          <div class="panel">
-            <div class="panel-head">
-              <div>
-                <div class="panel-title">Painel de Orçamento</div>
-                <div class="panel-sub">Clique em quantas peças precisar para montar o orçamento</div>
-              </div>
-              <button class="btn btn-sm" id="btnClearBudget" style="display:none;">Novo orçamento</button>
+          <!-- ===== Coluna direita: orçamento ===== -->
+          <div class="panel budget-panel">
+            <div class="panel-head" style="margin-bottom:10px;">
+              <div class="panel-title">Orçamento <span class="pill pill-copper" id="budgetBadge">0</span></div>
+              <button class="btn btn-sm" id="btnClearBudget" style="display:none;" type="button">Limpar</button>
             </div>
 
-            <div class="empty" id="budgetEmpty">
-              <div class="empty-title">Nenhum orçamento gerado</div>
-              <div>Selecione um fornecedor ao lado e clique nas peças que quiser adicionar.</div>
+            <div class="field" style="margin-bottom:12px;">
+              <label for="marginProfit">Margem de lucro sobre o custo (%)</label>
+              <input type="number" id="marginProfit" min="0" max="999" step="1" value="30">
+              <div class="subtle">Venda = custo + margem. Ex.: custo R$ 100 com 30% → R$ 130.</div>
             </div>
 
-            <div id="resultBox" style="display:none; padding:16px; background:var(--surface-2); border-radius:8px;">
-              <div id="budgetCartList" style="margin-bottom:6px;"></div>
+            <div class="empty" id="budgetEmpty" style="padding:22px 8px;">
+              <div class="empty-title">Orçamento vazio</div>
+              <div>Clique em "Adicionar" nas peças ao lado.</div>
+            </div>
 
-              <div style="display:flex; justify-content:space-between; margin:14px 0 12px 0; padding-top:12px; border-top:1px solid var(--line);">
-                <span style="color:var(--muted);">Custo total (peças):</span>
-                <span id="resultCost" class="num" style="font-weight:600; font-size:16px;"></span>
-              </div>
-              <div style="display:flex; justify-content:space-between; margin-bottom:12px;">
-                <span style="color:var(--muted);">Margem:</span>
-                <span id="resultMargin" class="num" style="font-weight:600;"></span>
-              </div>
-              <div style="display:flex; justify-content:space-between;">
-                <span style="color:var(--teal); font-weight:600;">Orçamento para cliente:</span>
-                <span id="resultPrice" class="num" style="font-weight:700; font-size:18px; color:var(--teal);"></span>
+            <div id="resultBox" style="display:none;">
+              <div id="budgetCartList"></div>
+
+              <div class="budget-sum">
+                <div class="pdv-row"><span>Custo das peças</span><b class="num" id="resultCost"></b></div>
+                <div class="pdv-row"><span>Margem aplicada</span><b class="num" id="resultMargin"></b></div>
+                <div class="pdv-grand"><span>Preço de venda</span><b class="num" id="resultPrice"></b></div>
               </div>
 
-              <div style="margin-top:18px; padding-top:16px; border-top:1px solid var(--line);">
-                <div class="field" style="margin-bottom:10px;">
-                  <label>Forma de pagamento</label>
+              <div class="field-row">
+                <div class="field"><label for="paymentMethod">Forma de pagamento</label>
                   <select id="paymentMethod">
                     <option value="dinheiro">Dinheiro</option>
                     <option value="pix">Pix</option>
                     <option value="cartao">Cartão</option>
                   </select>
                 </div>
-
-                <div id="cardOptionsBox" style="display:none;">
-                  <div class="field" style="margin-bottom:10px;">
-                    <label>Tipo de cartão</label>
-                    <select id="cardType">
-                      <option value="debito">Débito</option>
-                      <option value="credito">Crédito</option>
-                    </select>
-                  </div>
-                  <div style="display:flex; gap:10px; margin-bottom:10px;">
-                    <div class="field" id="installmentsBox" style="flex:1; display:none; margin-bottom:0;">
-                      <label>Parcelas</label>
-                      <select id="cardInstallments"></select>
-                    </div>
-                    <div class="field" style="flex:1; margin-bottom:0;">
-                      <label>Quem paga a taxa?</label>
-                      <select id="feeResponsibility">
-                        <option value="cliente">Repassar ao cliente</option>
-                        <option value="eu">Eu assumo</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-
-                <div id="paymentBreakdown" style="margin-top:14px; padding:12px; background:var(--surface); border-radius:8px; border:1px solid var(--line);">
-                  <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
-                    <span style="color:var(--muted); font-size:13px;">Valor da parcela:</span>
-                    <span id="resultInstallmentValue" class="num" style="font-weight:600;"></span>
-                  </div>
-                  <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
-                    <span style="color:var(--muted); font-size:13px;">Taxa da maquininha:</span>
-                    <span id="resultFee" class="num" style="font-weight:600;"></span>
-                  </div>
-                  <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
-                    <span style="color:var(--ink); font-weight:600;">Total que o cliente paga:</span>
-                    <span id="resultClientTotal" class="num" style="font-weight:700; font-size:16px;"></span>
-                  </div>
-                  <div style="display:flex; justify-content:space-between;">
-                    <span style="color:var(--teal); font-weight:600;">Seu lucro:</span>
-                    <span id="resultProfit" class="num" style="font-weight:700; font-size:16px; color:var(--teal);"></span>
-                  </div>
-                </div>
-
-                <button class="btn btn-primary" id="btnApproveBudget" style="width:100%; justify-content:center; margin-top:16px;">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-                  Cliente aprovou — criar Ordem de Serviço
-                </button>
               </div>
+
+              <div id="cardOptionsBox" style="display:none;">
+                <div class="field-row">
+                  <div class="field"><label for="cardType">Tipo de cartão</label>
+                    <select id="cardType"><option value="debito">Débito</option><option value="credito">Crédito</option></select>
+                  </div>
+                  <div class="field" id="installmentsBox" style="display:none;"><label for="cardInstallments">Parcelas</label>
+                    <select id="cardInstallments"></select>
+                  </div>
+                </div>
+                <div class="field"><label for="feeResponsibility">Quem paga a taxa da maquininha?</label>
+                  <select id="feeResponsibility">
+                    <option value="cliente">Repassar ao cliente</option>
+                    <option value="eu">Eu assumo</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="pay-card" id="paymentBreakdown">
+                <div class="pdv-row" id="installmentRow"><span>Valor da parcela</span><b class="num" id="resultInstallmentValue"></b></div>
+                <div class="pdv-row"><span>Taxa da maquininha</span><b class="num" id="resultFee"></b></div>
+                <div class="pdv-grand"><span>Cliente paga</span><b class="num" id="resultClientTotal"></b></div>
+                <div class="pdv-row" style="margin-top:6px;"><span>Seu lucro</span><b class="num" id="resultProfit" style="color:var(--teal);"></b></div>
+              </div>
+
+              <button class="btn btn-primary" id="btnApproveBudget" type="button" style="width:100%; justify-content:center; margin-top:14px; padding:12px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+                Cliente aprovou — criar Ordem de Serviço
+              </button>
+              <button class="btn" id="btnWhatsBudget" type="button" style="width:100%; justify-content:center; margin-top:8px; color:#1FA855;">
+                Enviar orçamento ao cliente no WhatsApp
+              </button>
             </div>
           </div>
         </div>
@@ -591,7 +567,8 @@
 <script src="js/10b-vendas.js"></script>
 <script src="js/11-gastos.js"></script>
 <script src="js/12-historico.js"></script>
-<script src="js/13-tabela-precos.js"></script>
+<script src="js/13-fornecedores-pecas.js"></script>
+<script src="js/13b-orcamento.js"></script>
 <script src="js/14-modal.js"></script>
 <script src="js/99-inicializacao.js"></script>
 </body>
