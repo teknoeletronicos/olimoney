@@ -217,7 +217,7 @@
         <div class="toolbar">
           <div class="field">
             <label for="stockSearch">Buscar</label>
-            <input class="search-input" type="text" id="stockSearch" placeholder="Nome, marca, modelo ou código de barras">
+            <div class="search-scan"><input class="search-input" type="text" id="stockSearch" placeholder="Nome, marca, modelo ou código de barras"><button type="button" class="scan-btn" data-scan="stockSearch" title="Procurar pelo código de barras (câmera)" aria-label="Procurar pelo código de barras com a câmera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M20 7V5a1 1 0 0 0-1-1h-2M4 17v2a1 1 0 0 0 1 1h2M20 17v2a1 1 0 0 1-1 1h-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></button></div>
           </div>
           <div class="field">
             <label for="stockCategory">Categoria</label>
@@ -371,7 +371,7 @@
           <div class="kpi k-profit"><div class="kpi-label">Lucro do mês</div><div class="kpi-value num" id="devKpiMonth">R$ 0,00</div><div class="kpi-note" id="devKpiMonthNote">—</div></div>
         </div>
         <div class="toolbar os-toolbar">
-          <div class="field os-search"><input class="search-input" type="text" id="deviceSearch" placeholder="Buscar por modelo, IMEI, cor, vendedor ou comprador..."></div>
+          <div class="field os-search"><div class="search-scan"><input class="search-input" type="text" id="deviceSearch" placeholder="Buscar por modelo, IMEI, cor, vendedor ou comprador..."><button type="button" class="scan-btn" data-scan="deviceSearch" title="Procurar pelo código de barras do IMEI (câmera)" aria-label="Procurar pelo código de barras com a câmera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M20 7V5a1 1 0 0 0-1-1h-2M4 17v2a1 1 0 0 0 1 1h2M20 17v2a1 1 0 0 1-1 1h-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></button></div></div>
           <div class="field"><select id="deviceSort"><option value="antigos">Mais tempo em estoque</option><option value="recentes">Mais recentes</option><option value="lucro">Maior lucro</option><option value="modelo">Modelo (A-Z)</option></select></div>
           <div style="flex:1"></div>
           <button class="btn btn-primary" id="btnNewDevice">

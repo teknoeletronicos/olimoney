@@ -782,3 +782,6 @@ button.dev-icon{border:0;cursor:pointer}
 .dev-photo.is-cover{outline:2px solid var(--copper)}
 .media-cover-btn{border:0;cursor:pointer;font-family:inherit}
 .dev-photo .media-tag{font-size:10px}
+.search-scan{position:relative}
+.search-scan input{width:100%;padding-right:52px}
+.search-scan .scan-btn{right:6px}
