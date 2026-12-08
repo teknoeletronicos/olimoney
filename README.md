@@ -21,7 +21,7 @@ js/                    Lógica, um arquivo por assunto, carregados NESTA ordem:
   08c-impressao-os         recibo de entrada e termo de garantia
   08d-orcamento-cliente    folha de orçamento (imprimir / WhatsApp / criar OS)
   09-midia-ordem           fotos e vídeos (Storage)
-  10-estoque               produtos, resumo e filtros
+  10-estoque               produtos, resumo, filtros e visualização em lista ou cards
   10b-vendas               tela de venda rápida (PDV)
   10c-leitor-codigo        leitor de código de barras pela câmera
   11-gastos                gastos por mês, categorias, copiar fixos, repetir lançamento

@@ -10,6 +10,15 @@ document.getElementById('btnNewProduct').addEventListener('click', ()=>openProdu
 document.getElementById('stockCategory').addEventListener('change', renderStock);
 document.getElementById('stockStatus').addEventListener('change', renderStock);
 
+/* Modo de visualização: 'list' (tabela) ou 'cards' — lembrado neste aparelho */
+let stockViewMode = 'list';
+try{ stockViewMode = localStorage.getItem('olimoney_estoque_modo')==='cards' ? 'cards' : 'list'; }catch(e){}
+document.querySelectorAll('[data-stock-view]').forEach(b=>b.addEventListener('click', ()=>{
+  stockViewMode = b.dataset.stockView;
+  try{ localStorage.setItem('olimoney_estoque_modo', stockViewMode); }catch(e){}
+  renderStock();
+}));
+
 /* Situação de um produto: 'free' (sem controle), 'zero' (acabou), 'low' (no/abaixo do mínimo) ou 'ok' */
 function stockStatusOf(p){
   if(!p.controlaEstoque) return 'free';   // sem controle de quantidade (película, capinha...)
@@ -56,8 +65,23 @@ function renderStock(){
   if(cat) list = list.filter(p=>p.categoria===cat);
   if(status) list = list.filter(p=>stockStatusOf(p)===status);
 
+  const asCards = stockViewMode==='cards';
+  document.querySelectorAll('[data-stock-view]').forEach(b=>{
+    const on = b.dataset.stockView===stockViewMode;
+    b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  document.getElementById('stockTableWrap').style.display = asCards ? 'none' : '';
+  document.getElementById('stockCards').style.display = asCards ? '' : 'none';
+  document.getElementById('stockListPanel').style.display = (asCards && list.length) ? 'none' : '';
   document.getElementById('stockEmpty').style.display = list.length===0 ? '' : 'none';
   document.getElementById('stockFoot').textContent = list.length ? `${list.length} de ${state.products.length} produtos` : '';
+  if(asCards){
+    document.getElementById('stockCards').innerHTML = list.map(stockCardHtml).join('')
+      + `<div class="table-foot stock-cards-foot">${list.length} de ${state.products.length} produtos</div>`;
+    document.getElementById('stockTableBody').innerHTML = '';
+    return;
+  }
+  document.getElementById('stockCards').innerHTML = '';
 
   document.getElementById('stockTableBody').innerHTML = list.map(p=>{
     const margin = p.precoVenda>0 ? ((p.precoVenda-p.precoCusto)/p.precoVenda*100) : 0;
@@ -86,7 +110,38 @@ function renderStock(){
     </tr>`;
   }).join('');
 }
-document.getElementById('stockTableBody').addEventListener('click', async e=>{
+/* Card de um produto (modo cards) */
+function stockCardHtml(p){
+  const margin = p.precoVenda>0 ? ((p.precoVenda-p.precoCusto)/p.precoVenda*100) : 0;
+  const st = stockStatusOf(p);
+  const stPill = st==='zero' ? 'pill-red' : st==='low' ? 'pill-amber' : st==='free' ? 'pill-muted' : 'pill-teal';
+  const stText = st==='zero' ? 'Sem estoque' : st==='free' ? 'Sem controle' : st==='low' ? `Baixo · ${p.estoque} un.` : `${p.estoque} un.`;
+  const marginPill = margin>=40 ? 'pill-teal' : margin>=20 ? 'pill-amber' : 'pill-red';
+  const subParts = [p.marca, p.modelo].filter(Boolean).join(' · ');
+  const ico = (d)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  return `<article class="stock-card st-${st}">
+    <div class="sc-top">
+      <span class="pill ${stPill}">${stText}</span>
+      ${p.categoria ? `<span class="pill pill-muted">${esc(p.categoria)}</span>` : ''}
+    </div>
+    <div class="sc-name">${p.cor ? `<span class="color-dot" style="background:${esc(p.cor)}"></span>` : ''}${esc(p.nome)}</div>
+    ${subParts ? `<div class="subtle">${esc(subParts)}</div>` : ''}
+    ${p.codigoBarras ? `<div class="subtle">Cód. ${esc(p.codigoBarras)}</div>` : ''}
+    ${p.observacoes ? `<div class="sc-obs">${esc(p.observacoes)}</div>` : ''}
+    <div class="sc-price">
+      <div><div class="sc-lbl">Preço</div><div class="sc-val">${fmt(p.precoVenda)}</div></div>
+      <div><div class="sc-lbl">Custo</div><div class="sc-cost">${fmt(p.precoCusto)}</div></div>
+      <div class="sc-margin"><span class="pill ${marginPill}">${margin.toFixed(0)}%</span><div class="sc-lbl">margem</div></div>
+    </div>
+    <div class="sc-actions">
+      <button class="btn btn-primary sc-sell" data-sell-prod="${p.id}" ${st==='zero'?'disabled':''}>${ico('<circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M1 1h4l2.6 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/>')}Vender</button>
+      <button class="icon-btn" title="Editar" aria-label="Editar" data-edit-prod="${p.id}">${ico('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>')}</button>
+      <button class="icon-btn btn-danger" title="Excluir" aria-label="Excluir" data-del-prod="${p.id}">${ico('<path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/>')}</button>
+    </div>
+  </article>`;
+}
+
+async function onStockAction(e){
   const ed = e.target.closest('[data-edit-prod]');
   const del = e.target.closest('[data-del-prod]');
   const sell = e.target.closest('[data-sell-prod]');
@@ -103,7 +158,9 @@ document.getElementById('stockTableBody').addEventListener('click', async e=>{
       }catch(err){ showToast('Erro ao excluir: ' + err.message); }
     }
   }
-});
+}
+document.getElementById('stockTableBody').addEventListener('click', onStockAction);
+document.getElementById('stockCards').addEventListener('click', onStockAction);
 
 function categoryOptionsHtml(){
   const defaults = ['Peças','Acessórios','Celulares','Notebooks','Manutenção','Outros'];

@@ -785,3 +785,35 @@ button.dev-icon{border:0;cursor:pointer}
 .search-scan{position:relative}
 .search-scan input{width:100%;padding-right:52px}
 .search-scan .scan-btn{right:6px}
+
+
+/* ---------- Estoque: alternar Lista / Cards ---------- */
+.view-toggle{display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--surface);}
+.vt-btn{display:inline-flex; align-items:center; gap:6px; padding:9px 12px; border:0; background:transparent; color:var(--ink-soft); font:inherit; font-weight:600; font-size:13px; cursor:pointer;}
+.vt-btn + .vt-btn{border-left:1px solid var(--line);}
+.vt-btn svg{width:16px; height:16px;}
+.vt-btn.is-on{background:var(--ink); color:#fff;}
+.vt-btn:focus-visible{outline:2px solid var(--copper); outline-offset:-2px;}
+.stock-cards{display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:14px;}
+.stock-card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:14px; display:flex; flex-direction:column; gap:4px; border-top:3px solid var(--line); min-width:0;}
+.stock-card.st-ok{border-top-color:var(--copper);}
+.stock-card.st-low{border-top-color:#E0A100;}
+.stock-card.st-zero{border-top-color:#D64545; background:var(--surface-2);}
+.sc-top{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px;}
+.sc-name{font-weight:700; font-size:15px; line-height:1.3; overflow-wrap:anywhere;}
+.sc-obs{font-size:12px; color:var(--ink-soft); background:var(--surface-2); border-radius:6px; padding:6px 8px; margin-top:4px;}
+.sc-price{display:flex; align-items:flex-end; gap:16px; margin-top:auto; padding-top:12px;}
+.sc-lbl{font-size:11px; color:var(--muted); font-weight:600;}
+.sc-val{font-size:20px; font-weight:800; font-variant-numeric:tabular-nums;}
+.sc-cost{font-size:14px; color:var(--ink-soft); font-variant-numeric:tabular-nums;}
+.sc-margin{margin-left:auto; text-align:right;}
+.sc-actions{display:flex; gap:8px; align-items:center; margin-top:12px; padding-top:12px; border-top:1px solid var(--line);}
+.sc-sell{flex:1; justify-content:center;}
+.sc-sell svg{width:16px; height:16px;}
+.sc-sell:disabled{opacity:.4; cursor:not-allowed;}
+.stock-cards-foot{grid-column:1/-1;}
+@media (max-width:560px){ .stock-cards{grid-template-columns:1fr 1fr; gap:10px;} .stock-card{padding:11px;} .sc-val{font-size:17px;} .sc-price{gap:10px; flex-wrap:wrap;} .vt-btn span{display:none;} }
+@media (max-width:380px){ .stock-cards{grid-template-columns:1fr;} }
+.sc-actions .icon-btn{flex:none;}
+.sc-sell{min-width:0;}
+@media (max-width:560px){ .sc-actions{gap:4px;} .sc-sell{padding-left:6px; padding-right:6px; gap:4px;} .sc-actions .icon-btn{width:32px; height:32px;} }
