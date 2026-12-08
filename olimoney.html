@@ -172,53 +172,25 @@
 
       <!-- ORDENS DE SERVIÇO -->
       <section class="view" id="view-orders">
-        <div class="toolbar">
-          <div class="field">
-            <label>Mês de referência</label>
-            <input type="month" id="ordersMonth">
-          </div>
+        <div class="kpi-row os-kpis">
+          <div class="kpi"><div class="kpi-label">Na bancada</div><div class="kpi-value num" id="ordersKpiActive">0</div><div class="kpi-note">Novas, em andamento ou aguardando peça</div></div>
+          <div class="kpi"><div class="kpi-label">Prontas p/ retirar</div><div class="kpi-value num" id="ordersKpiReady">0</div><div class="kpi-note">Avise o cliente</div></div>
+          <div class="kpi"><div class="kpi-label">A receber</div><div class="kpi-value num" id="ordersKpiReceive">R$ 0,00</div><div class="kpi-note">OS ainda não pagas</div></div>
+          <div class="kpi k-profit"><div class="kpi-label">Lucro de serviços no mês</div><div class="kpi-value num" id="ordersKpiProfit">R$ 0,00</div><div class="kpi-note" id="ordersKpiRevenue">Faturou R$ 0,00 no mês</div></div>
         </div>
-        <div class="kpi-row" style="grid-template-columns:repeat(3,1fr);">
-          <div class="kpi k-revenue">
-            <div class="kpi-label">Faturamento de serviços</div>
-            <div class="kpi-value num" id="ordersKpiRevenue">R$ 0,00</div>
-            <div class="kpi-note">Ordens de serviço pagas no mês</div>
-          </div>
-          <div class="kpi k-cost">
-            <div class="kpi-label">Custo de peças</div>
-            <div class="kpi-value num" id="ordersKpiCost">R$ 0,00</div>
-            <div class="kpi-note">Peças usadas nos reparos pagos</div>
-          </div>
-          <div class="kpi k-profit">
-            <div class="kpi-label">Lucro de serviços</div>
-            <div class="kpi-value num" id="ordersKpiProfit">R$ 0,00</div>
-            <div class="kpi-note" id="ordersKpiMargin">Margem: 0%</div>
-          </div>
-        </div>
-        <div class="toolbar">
-          <div class="field">
-            <label>Buscar</label>
-            <input class="search-input" type="text" id="orderSearch" placeholder="Cliente ou aparelho...">
-          </div>
-          <div class="field">
-            <label>Status</label>
-            <select id="orderStatusFilter">
-              <option value="">Todos</option>
-              <option>Aberta</option>
-              <option>Em Andamento</option>
-              <option>Aguardando Peça</option>
-              <option>Finalizada</option>
-              <option>Entregue</option>
-              <option>Cancelada</option>
-            </select>
-          </div>
+        <div class="toolbar os-toolbar">
+          <div class="field os-search"><input class="search-input" type="text" id="orderSearch" placeholder="Buscar por cliente, aparelho, telefone ou nº da OS..."></div>
+          <div class="field"><select id="orderBrandFilter"><option value="">Todas as marcas</option></select></div>
+          <div class="field"><select id="orderPeriodFilter"><option value="">Qualquer data</option><option value="hoje">Entrou hoje</option><option value="7d">Últimos 7 dias</option><option value="mes">Este mês</option></select></div>
+          <label class="checkbox-row os-unpaid"><input type="checkbox" id="orderUnpaidOnly"><span>Só não pagas</span></label>
           <div style="flex:1"></div>
           <button class="btn btn-primary" id="btnNewOrder">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-            Nova Ordem
+            Nova OS
           </button>
         </div>
-        <div class="ticket-grid" id="ordersList"></div>
+        <div class="stage-row" id="orderStages"></div>
+        <div class="os-list" id="ordersList"></div>
       </section>
 
       <!-- ESTOQUE -->
@@ -567,6 +539,8 @@
 <script src="js/06-calculos-derivados.js"></script>
 <script src="js/07-painel.js"></script>
 <script src="js/08-ordens-servico.js"></script>
+<script src="js/08b-formulario-os.js"></script>
+<script src="js/08c-impressao-os.js"></script>
 <script src="js/09-midia-ordem.js"></script>
 <script src="js/10-estoque.js"></script>
 <script src="js/10b-vendas.js"></script>

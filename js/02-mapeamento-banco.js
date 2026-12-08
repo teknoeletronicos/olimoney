@@ -23,15 +23,18 @@ function orderFromDb(r){
     dataAbertura:r.data_abertura, pago:r.pago, dataPagamento:r.data_pagamento||'', observacoes:r.observacoes||'',
     garantiaDias:r.garantia_dias==null?90:Number(r.garantia_dias), garantiaAte:r.garantia_ate||'',
     retornouGarantia:!!r.retornou_garantia, dataRetornoGarantia:r.data_retorno_garantia||'',
-    checklist: r.checklist || {}};
+    marca:r.marca||'', checklist: r.checklist || {}, checklistSaida: r.checklist_saida || {}};
 }
-function orderToDb(o){
-  return {cliente:o.cliente, telefone:o.telefone, cpf:o.cpf, rua:o.rua, numero:o.numero, bairro:o.bairro,
+/* legacy=true omite as colunas mais novas (marca, checklist_saida): usado só se o banco ainda não recebeu o SQL de migração */
+function orderToDb(o, legacy){
+  const row = {cliente:o.cliente, telefone:o.telefone, cpf:o.cpf, rua:o.rua, numero:o.numero, bairro:o.bairro,
     senha_aparelho:o.senhaAparelho, aparelho:o.aparelho, defeito:o.defeito, valor_servico:o.valorServico,
     custo_pecas:o.custoPecas, status:o.status, data_abertura:o.dataAbertura, pago:o.pago,
     data_pagamento:o.dataPagamento||null, observacoes:o.observacoes, garantia_dias:o.garantiaDias,
     garantia_ate:o.garantiaAte||null, retornou_garantia:o.retornouGarantia,
     data_retorno_garantia:o.dataRetornoGarantia||null, checklist:o.checklist||{}};
+  if(!legacy){ row.marca = o.marca||''; row.checklist_saida = o.checklistSaida||{}; }
+  return row;
 }
 
 const CHECKLIST_ITEMS = [
