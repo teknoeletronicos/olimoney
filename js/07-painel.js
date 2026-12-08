@@ -8,6 +8,7 @@ dashMonthInput.value = monthISO();
 dashMonthInput.addEventListener('change', renderDashboard);
 
 function renderDashboard(){
+  renderAlerts();
   const month = dashMonthInput.value || monthISO();
   const [from,to] = monthRange(month);
   const t = computeTotals(from,to);

@@ -3,10 +3,13 @@
    Troca de abas (views), menu lateral e auto-ocultar no mobile.
    ============================================================ */
 "use strict";
-const views = ['dashboard','orders','stock','expenses','history','prices'];
+const views = ['dashboard','orders','clients','stock','cash','expenses','history','reports','prices'];
 const titles = {
   dashboard:["Painel","Visão geral do seu negócio"],
   orders:["Ordens de Serviço","Acompanhe os reparos em andamento"],
+  clients:["Clientes","Quem já passou pela sua loja, com histórico e valores"],
+  cash:["Caixa do dia","Fechamento e conferência da gaveta"],
+  reports:["Relatórios","O que mais dá lucro na sua loja"],
   stock:["Estoque","Produtos, peças e preços"],
   expenses:["Gastos","Despesas operacionais do negócio"],
   history:["Histórico","Todas as movimentações financeiras"],
@@ -27,6 +30,9 @@ function setView(v){
   if(v==='stock') renderStock();
   if(v==='expenses') renderExpenses();
   if(v==='history') renderHistory();
+  if(v==='clients') renderClients();
+  if(v==='cash') renderCash();
+  if(v==='reports') renderReports();
   if(v==='prices'){ renderSuppliers(); }
   window.scrollTo(0,0);
 }

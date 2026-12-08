@@ -127,7 +127,7 @@ function openProductModal(product){
       <div class="field"><label>Marca</label><input id="f_marca" value="${esc(product.marca||'')}" placeholder="Ex: Apple"></div>
       <div class="field"><label>Modelo</label><input id="f_modelo" value="${esc(product.modelo||'')}" placeholder="Ex: A2172"></div>
       <div class="field"><label>Cor</label><input id="f_cor" type="text" value="${esc(product.cor||'')}" placeholder="Ex: Preto ou #222"></div>
-      <div class="field"><label>Código de barras (opcional)</label><input id="f_barcode" value="${esc(product.codigoBarras||'')}" placeholder="Escaneie ou digite"></div>
+      <div class="field"><label>Código de barras (opcional)</label><div class="input-with-btn"><input id="f_barcode" value="${esc(product.codigoBarras||'')}" placeholder="Escaneie ou digite"><button type="button" class="btn btn-sm" data-scan="f_barcode">Câmera</button></div></div>
       <div class="field"><label>Preço de custo (R$)</label><input id="f_pcusto" type="number" step="0.01" min="0" value="${product.precoCusto}"></div>
       <div class="field"><label>Preço de venda (R$)</label><input id="f_pvenda" type="number" step="0.01" min="0" value="${product.precoVenda}"></div>
       <div class="field full">

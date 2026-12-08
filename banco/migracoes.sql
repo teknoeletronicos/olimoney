@@ -7,6 +7,12 @@
 -- Ordens de serviço: marca do aparelho (filtro por marca)
 alter table public.orders   add column if not exists marca text;
 
+-- Ordens de serviço: checklist de saída (teste final na entrega)
+alter table public.orders   add column if not exists checklist_saida jsonb;
+
+-- Ordens de serviço: forma de pagamento (Dinheiro, Pix, Cartão, Outro) para o fechamento do caixa
+alter table public.orders   add column if not exists forma_pagamento text;
+
 -- Produtos: comentários / condições de venda
 alter table public.products add column if not exists observacoes text;
 

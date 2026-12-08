@@ -1,0 +1,82 @@
+/* ============================================================
+   RELATÓRIOS
+   Mostra o que dá mais dinheiro: defeitos, marcas e aparelhos mais consertados,
+   produtos mais vendidos e a taxa de retorno em garantia.
+   ============================================================ */
+"use strict";
+let reportPeriod = 'mes';
+const REPORT_PERIODS = [
+  {key:'mes', label:'Este mês', range:()=>monthRange(monthISO())},
+  {key:'mespassado', label:'Mês passado', range:()=>{ const n=new Date(); const d=new Date(n.getFullYear(), n.getMonth()-1, 1); return monthRange(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`); }},
+  {key:'3m', label:'Últimos 3 meses', range:()=>{ const n=new Date(); const d=new Date(n.getFullYear(), n.getMonth()-2, 1); return [localISODate(d), monthRange(monthISO())[1]]; }},
+  {key:'ano', label:'Este ano', range:()=>{ const y=new Date().getFullYear(); return [`${y}-01-01`, `${y}-12-31`]; }}
+];
+document.getElementById('reportPeriods').addEventListener('click', e=>{
+  const b = e.target.closest('[data-rperiod]'); if(!b) return;
+  reportPeriod = b.dataset.rperiod; renderReports();
+});
+
+/* agrupa o defeito escrito em texto livre pelos defeitos comuns do formulário */
+function defectGroup(text){
+  const t = (text||'').toLowerCase();
+  if(!t.trim()) return 'Sem defeito informado';
+  const hit = COMMON_DEFECTS.find(d=>t.includes(d.toLowerCase()));
+  if(hit) return hit;
+  if(/tela|display|touch|trinc|quebr/.test(t)) return 'Tela quebrada';
+  if(/carreg|conector|dock/.test(t)) return 'Não carrega';
+  if(/bateria/.test(t)) return 'Bateria viciada';
+  return 'Outros';
+}
+
+function barList(rows, color){
+  const max = Math.max(1, ...rows.map(r=>r.value));
+  if(!rows.length) return '<div class="empty" style="padding:18px"><div class="subtle">Sem dados no período.</div></div>';
+  return rows.map(r=>`<div class="cat-row static rep-row"><span class="cat-name rep-name"><span>${esc(r.label)}</span><small>${esc(r.note||'')}</small></span><span class="cat-bar"><span style="width:${(r.value/max*100).toFixed(1)}%;background:${color||'var(--copper)'}"></span></span><span class="cat-val num">${r.valueText}</span></div>`).join('');
+}
+
+function renderReports(){
+  const p = REPORT_PERIODS.find(x=>x.key===reportPeriod) || REPORT_PERIODS[0];
+  const [from,to] = p.range();
+  document.getElementById('reportPeriods').innerHTML = REPORT_PERIODS.map(x=>`<button class="stage-chip ${x.key===reportPeriod?'on':''}" data-rperiod="${x.key}">${x.label}</button>`).join('');
+
+  const t = computeTotals(from,to);
+  const orders = state.orders.filter(o=>o.pago && inRange(o.dataPagamento, from, to));
+  const orderProfit = orders.reduce((s,o)=>s+orderRevenue(o)-orderCost(o),0);
+  const orderRev = orders.reduce((s,o)=>s+orderRevenue(o),0);
+  document.getElementById('repRevenue').textContent = fmt(t.revenue);
+  document.getElementById('repProfit').textContent = fmt(t.profit);
+  document.getElementById('repProfitNote').textContent = t.revenue>0 ? `Margem de ${(t.profit/t.revenue*100).toFixed(0)}% depois dos gastos` : 'Sem receitas no período';
+  document.getElementById('repTicket').textContent = orders.length ? fmt(orderRev/orders.length) : '—';
+  document.getElementById('repTicketNote').textContent = `${orders.length} serviço(s) pago(s)`;
+  const delivered = state.orders.filter(o=>o.pago && inRange(o.dataPagamento, from, to));
+  const back = delivered.filter(o=>o.retornouGarantia).length;
+  document.getElementById('repReturn').textContent = delivered.length ? `${(back/delivered.length*100).toFixed(0)}%` : '—';
+  document.getElementById('repReturnNote').textContent = `${back} de ${delivered.length} voltaram em garantia`;
+
+  const group = (list, keyFn)=>{
+    const m = {};
+    list.forEach(o=>{ const k = keyFn(o); if(!k) return; (m[k] = m[k] || {n:0, rev:0, profit:0}); m[k].n++; m[k].rev += orderRevenue(o); m[k].profit += orderRevenue(o)-orderCost(o); });
+    return Object.entries(m).map(([label,v])=>({label, value:v.profit, valueText:fmt(v.profit), note:`${v.n} OS · ${fmt(v.rev)}`, n:v.n}));
+  };
+  document.getElementById('repDefects').innerHTML = barList(group(orders, o=>defectGroup(o.defeito)).sort((a,b)=>b.value-a.value).slice(0,8));
+  document.getElementById('repBrands').innerHTML = barList(group(orders, o=>o.marca||'Sem marca').sort((a,b)=>b.value-a.value).slice(0,8), 'var(--teal)');
+  document.getElementById('repModels').innerHTML = barList(
+    group(state.orders.filter(o=>inRange(o.dataAbertura, from, to)), o=>orderDeviceLabel(o)==='—'?'':orderDeviceLabel(o)).sort((a,b)=>b.n-a.n).slice(0,8).map(r=>({label:r.label, value:r.n, valueText:`${r.n}x`, note:''})), '#7A52D1');
+
+  /* produtos vendidos */
+  const prod = {};
+  state.saleItems.forEach(i=>{
+    const s = state.sales.find(x=>x.id===i.saleId);
+    if(!s || !inRange(s.data, from, to)) return;
+    const k = i.produtoNome; prod[k] = prod[k] || {qtd:0, rev:0, profit:0};
+    prod[k].qtd += i.quantidade; prod[k].rev += i.quantidade*i.precoUnit; prod[k].profit += i.quantidade*(i.precoUnit-i.custoUnit);
+  });
+  document.getElementById('repProducts').innerHTML = barList(Object.entries(prod).map(([label,v])=>({label, value:v.profit, valueText:fmt(v.profit), note:`${v.qtd} un. · ${fmt(v.rev)}`})).sort((a,b)=>b.value-a.value).slice(0,8), 'var(--amber)');
+
+  /* de onde vem o lucro */
+  const salesProfit = t.profit + t.expense - orderProfit;
+  document.getElementById('repSplit').innerHTML = barList([
+    {label:'Serviços (OS)', value:Math.max(orderProfit,0), valueText:fmt(orderProfit), note:`${fmt(orderRev)} faturados`},
+    {label:'Venda de produtos', value:Math.max(salesProfit,0), valueText:fmt(salesProfit), note:'depois do custo e da taxa'}
+  ]);
+}

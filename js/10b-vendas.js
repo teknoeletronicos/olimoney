@@ -31,6 +31,7 @@ function openCartModal(preselectProductId){
         <div class="pdv-search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
           <input id="pdvSearch" type="text" autocomplete="off" placeholder="Buscar produto ou bipar código de barras (Enter adiciona)">
+          <button type="button" class="scan-btn" data-scan="pdvSearch" title="Ler código pela câmera" aria-label="Ler código pela câmera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M20 7V5a1 1 0 0 0-1-1h-2M4 17v2a1 1 0 0 0 1 1h2M20 17v2a1 1 0 0 1-1 1h-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></button>
         </div>
         <div class="pdv-grid" id="pdvGrid"></div>
       </div>

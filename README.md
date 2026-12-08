@@ -16,14 +16,24 @@ js/                    Lógica, um arquivo por assunto, carregados NESTA ordem:
   05-navegacao             troca de abas, menu mobile
   06-calculos-derivados    faturamento / custo / lucro por período
   07-painel                KPIs, gráfico, alertas
-  08-ordens-servico        OS, checklist, termo de garantia, impressão
+  08-ordens-servico        lista de OS, etapas, filtros e ações rápidas
+  08b-formulario-os        formulário de nova OS / editar OS (checklists)
+  08c-impressao-os         recibo de entrada e termo de garantia
+  08d-orcamento-cliente    folha de orçamento (imprimir / WhatsApp / criar OS)
   09-midia-ordem           fotos e vídeos (Storage)
   10-estoque               produtos, resumo e filtros
   10b-vendas               tela de venda rápida (PDV)
-  11-gastos                despesas
-  12-historico             vendas e serviços por período
+  10c-leitor-codigo        leitor de código de barras pela câmera
+  11-gastos                gastos por mês, categorias, copiar fixos, repetir lançamento
+  12-historico             histórico por período, lucro líquido, exportar para Excel
   13-tabela-precos         fornecedores, peças, orçamento e taxas de cartão
   14-modal                 openModal / closeModal
+  15-caixa                 fechamento do dia e conferência da gaveta
+  16-clientes              lista e ficha de clientes (montada das OS)
+  17-avisos                avisos do Painel
+  18-backup                backup .json e planilha .xls
+  19-relatorios            relatórios de lucro
+  20-app-instalavel        PWA: instalar como app
   99-inicializacao         ponto de entrada (sempre o último)
 banco/migracoes.sql    SQL para rodar no Supabase (seguro rodar mais de uma vez).
 ```
@@ -43,3 +53,6 @@ banco/migracoes.sql    SQL para rodar no Supabase (seguro rodar mais de uma vez)
 
 ## Publicar (Vercel)
 Envie a pasta inteira (olimoney.html, index.html, css/, js/). Mantenha as pastas.
+
+
+Outros arquivos na raiz: manifest.json, sw.js e icons/ (app instalável).

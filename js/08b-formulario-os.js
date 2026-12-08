@@ -10,6 +10,7 @@
 "use strict";
 
 const ORDER_STATUSES = ['Aberta','Em Andamento','Aguardando Peça','Finalizada','Entregue','Cancelada'];
+const PAY_METHODS = ['Dinheiro','Pix','Cartão','Outro'];
 const COMMON_BRANDS = ['Samsung','Motorola','Xiaomi','Apple','Realme','Infinix','LG','Positivo','Asus','Outra'];
 const COMMON_DEFECTS = ['Tela quebrada','Não carrega','Bateria viciada','Não liga','Caiu na água','Sem áudio','Touch falhando','Câmera com defeito','Revisão geral'];
 
@@ -29,7 +30,7 @@ function openOrderModal(orderOrPrefill, forceNew){
   const defaults = {id:null, cliente:'', telefone:'', cpf:'', rua:'', numero:'', bairro:'', senhaAparelho:'',
     marca:'', aparelho:'', defeito:'', valorServico:0, custoPecas:0,
     status:'Aberta', dataAbertura:todayISO(), pago:false, dataPagamento:'', observacoes:'',
-    garantiaDias:90, garantiaAte:'', retornouGarantia:false, dataRetornoGarantia:'', checklist:{}, checklistSaida:{}};
+    garantiaDias:90, garantiaAte:'', retornouGarantia:false, dataRetornoGarantia:'', formaPagamento:'', checklist:{}, checklistSaida:{}};
   const order = editing ? orderOrPrefill : Object.assign({}, defaults, orderOrPrefill||{});
 
   /* cópias de trabalho dos checklists (só valem se o usuário salvar) */
@@ -102,7 +103,10 @@ function openOrderModal(orderOrPrefill, forceNew){
         <div class="os-block">
           <div class="os-block-title">Pagamento</div>
           <label class="checkbox-row os-check"><input type="checkbox" id="f_pago" ${order.pago?'checked':''}><span><b>Cliente já pagou</b></span></label>
-          <div class="field" id="wrap_dataPagamento" style="${order.pago?'':'display:none;'}"><label for="f_dataPagamento">Data do pagamento</label><input id="f_dataPagamento" type="date" value="${order.dataPagamento||todayISO()}"></div>
+          <div class="os-row" id="wrap_dataPagamento" style="${order.pago?'':'display:none;'}">
+            <div class="field"><label for="f_dataPagamento">Data do pagamento</label><input id="f_dataPagamento" type="date" value="${order.dataPagamento||todayISO()}"></div>
+            <div class="field"><label for="f_forma">Forma de pagamento</label><select id="f_forma"><option value="">Não informada</option>${PAY_METHODS.map(p=>`<option ${order.formaPagamento===p?'selected':''}>${p}</option>`).join('')}</select></div>
+          </div>
         </div>
 
         <div class="os-block">
@@ -223,6 +227,7 @@ function openOrderModal(orderOrPrefill, forceNew){
       retornouGarantia:document.getElementById('f_retornouGarantia').checked,
       checklist:checks.entrada, checklistSaida:checks.saida
     });
+    updated.formaPagamento = updated.pago ? document.getElementById('f_forma').value : '';
     updated.dataPagamento = updated.pago ? (document.getElementById('f_dataPagamento').value || todayISO()) : '';
     updated.dataRetornoGarantia = updated.retornouGarantia ? (document.getElementById('f_dataRetorno').value || todayISO()) : '';
     updated.garantiaAte = document.getElementById('f_garantiaAte').value;
@@ -264,7 +269,7 @@ async function saveOrderToDb(order, editing){
   };
   try{ return await run(false); }
   catch(e){
-    if(/marca|checklist_saida/i.test(e.message||'')){
+    if(/marca|checklist_saida|forma_pagamento/i.test(e.message||'')){
       const saved = await run(true);
       showToast('Salvo, mas sem a marca e o checklist de saída: rode o SQL de migração no Supabase');
       return saved;

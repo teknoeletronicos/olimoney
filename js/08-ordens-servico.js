@@ -189,7 +189,13 @@ function whatsappLink(o){
 /* ---------- atualizações rápidas ---------- */
 /* grava só os campos enviados; `fields` usa os nomes do banco (snake_case) */
 async function patchOrder(order, dbFields, localFields){
-  const {error} = await sb.from('orders').update(dbFields).eq('id', order.id);
+  let {error} = await sb.from('orders').update(dbFields).eq('id', order.id);
+  /* banco sem a coluna nova (SQL de migração ainda não rodado): grava sem ela */
+  if(error && /forma_pagamento/i.test(error.message||'') && 'forma_pagamento' in dbFields){
+    const copy = Object.assign({}, dbFields); delete copy.forma_pagamento;
+    ({error} = await sb.from('orders').update(copy).eq('id', order.id));
+    if(!error) showToast('Salvo sem a forma de pagamento: rode o SQL de migração no Supabase');
+  }
   if(error) throw error;
   Object.assign(order, localFields);
 }
@@ -206,19 +212,36 @@ async function changeOrderStatus(order, status){
   }catch(e){ showToast('Erro: ' + e.message); renderOrders(); }
 }
 
-async function receiveOrderPayment(order){
+/* receber: pergunta a forma de pagamento (para o fechamento do caixa) e registra */
+function receiveOrderPayment(order){
   if(!order || order.pago) return;
-  if(!confirm(`Confirmar recebimento de ${fmt(order.valorServico)} de ${order.cliente}?`)) return;
-  const today = todayISO();
-  const db = {pago:true, data_pagamento:today};
-  const loc = {pago:true, dataPagamento:today};
-  if(!order.garantiaAte && Number(order.garantiaDias)>0){
-    loc.garantiaAte = warrantyEndDate(today, order.garantiaDias); db.garantia_ate = loc.garantiaAte;
-  }
-  try{
-    await patchOrder(order, db, loc);
-    renderOrders(); renderDashboard(); showToast('Pagamento registrado');
-  }catch(e){ showToast('Erro: ' + e.message); }
+  let forma = 'Pix';
+  document.getElementById('modalTitle').textContent = 'Receber pagamento';
+  document.getElementById('modalBody').innerHTML = `
+    <div style="font-size:15px;margin-bottom:12px;"><b>${esc(order.cliente)}</b> · ${esc(orderDeviceLabel(order))}</div>
+    <div class="pay-big num">${fmt(order.valorServico)}</div>
+    <div class="field"><label>Como o cliente pagou?</label>
+      <div class="chip-row" id="receiveChips" style="margin-top:0;">${PAY_METHODS.map(p=>`<button type="button" class="chip ${p===forma?'chip-on':''}" data-forma="${p}">${p}</button>`).join('')}</div>
+    </div>`;
+  document.getElementById('receiveChips').addEventListener('click', e=>{
+    const b = e.target.closest('[data-forma]'); if(!b) return;
+    forma = b.dataset.forma;
+    document.querySelectorAll('#receiveChips .chip').forEach(c=>c.classList.toggle('chip-on', c===b));
+  });
+  openModal(async ()=>{
+    const today = todayISO();
+    const db = {pago:true, data_pagamento:today, forma_pagamento:forma};
+    const loc = {pago:true, dataPagamento:today, formaPagamento:forma};
+    if(!order.garantiaAte && Number(order.garantiaDias)>0){
+      loc.garantiaAte = warrantyEndDate(today, order.garantiaDias); db.garantia_ate = loc.garantiaAte;
+    }
+    try{
+      await patchOrder(order, db, loc);
+      renderOrders(); renderDashboard(); showToast('Pagamento registrado');
+      return true;
+    }catch(e){ showToast('Erro: ' + e.message); return false; }
+  });
+  document.getElementById('modalSave').textContent = 'Confirmar recebimento';
 }
 
 async function toggleWarrantyReturn(order){
