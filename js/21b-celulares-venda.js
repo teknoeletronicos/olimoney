@@ -1,0 +1,151 @@
+/* ============================================================
+   CELULARES PARA REVENDA — venda, anúncio e termos impressos
+   - Vender: comprador, valor final, forma de pagamento, garantia (entra no caixa, histórico e lucro)
+   - Anúncio: texto pronto para Facebook/Instagram/WhatsApp
+   - Termo de venda (com IMEI e garantia) e termo de compra (do vendedor)
+   ============================================================ */
+"use strict";
+
+/* ---------- vender ---------- */
+function openSellModal(d){
+  let forma = d.formaPagamento || 'Pix';
+  let garantia = d.garantiaDias!=null ? d.garantiaDias : 30;
+  document.querySelector('#modalBackdrop .modal').classList.remove('modal-wide');
+  document.getElementById('modalTitle').textContent = `Vender ${deviceLabel(d)}`;
+  document.getElementById('modalBody').innerHTML = `
+    <div class="subtle" style="margin-bottom:10px;">${esc(d.cor||'')}${d.imei?' · IMEI '+esc(d.imei):''} · custo total ${fmt(deviceTotalCost(d))}</div>
+    <div class="os-row">
+      <div class="field"><label for="s_preco">Valor da venda (R$)</label><input id="s_preco" type="number" step="0.01" min="0" inputmode="decimal" value="${d.precoVenda||''}"></div>
+      <div class="field"><label for="s_data">Data da venda</label><input id="s_data" type="date" value="${todayISO()}"></div>
+    </div>
+    <div class="field"><label>Forma de pagamento</label>
+      <div class="chip-row" id="s_formaChips" style="margin-top:0;">${PAY_METHODS.map(p=>`<button type="button" class="chip ${p===forma?'chip-on':''}" data-forma="${p}">${p}</button>`).join('')}</div></div>
+    <div class="field" id="s_taxaWrap" style="display:${forma==='Cartão'?'':'none'};"><label for="s_taxa">Taxa da maquininha (R$)</label><input id="s_taxa" type="number" step="0.01" min="0" inputmode="decimal" value="${d.taxaMaquina||0}"><div class="subtle">Entra como custo e reduz o lucro.</div></div>
+    <div class="os-row">
+      <div class="field"><label for="s_nome">Nome do comprador</label><input id="s_nome" value="${esc(d.compradorNome||'')}"></div>
+      <div class="field"><label for="s_tel">Telefone</label><input id="s_tel" inputmode="tel" value="${esc(d.compradorTelefone||'')}"></div>
+    </div>
+    <div class="field"><label>Garantia</label>
+      <div class="chip-row" id="s_garChips" style="margin-top:0;">${[0,7,30,90].map(g=>`<button type="button" class="chip ${g===garantia?'chip-on':''}" data-gar="${g}">${g===0?'Sem garantia':g+' dias'}</button>`).join('')}</div></div>
+    <div class="os-profit" id="s_profit"></div>
+    <label class="checkbox-row os-check"><input type="checkbox" id="s_print" checked><span><b>Imprimir o termo de venda e garantia</b></span></label>`;
+  const $ = id => document.getElementById(id);
+  const upd = ()=>{
+    const price = Number($('s_preco').value||0), taxa = forma==='Cartão' ? Number($('s_taxa').value||0) : 0;
+    const lucro = price - deviceTotalCost(d) - taxa;
+    $('s_profit').innerHTML = `Lucro desta venda: <b style="color:${lucro<0?'var(--red)':'var(--teal)'};">${fmt(lucro)}</b> <span class="subtle">${price>0?`(${(lucro/price*100).toFixed(0)}% do valor)`:''}</span>`;
+  };
+  ['s_preco','s_taxa'].forEach(id=>$(id).addEventListener('input', upd)); upd();
+  $('s_formaChips').addEventListener('click', e=>{
+    const b = e.target.closest('[data-forma]'); if(!b) return;
+    forma = b.dataset.forma; document.querySelectorAll('#s_formaChips .chip').forEach(c=>c.classList.toggle('chip-on', c===b));
+    $('s_taxaWrap').style.display = forma==='Cartão' ? '' : 'none'; upd();
+  });
+  $('s_garChips').addEventListener('click', e=>{
+    const b = e.target.closest('[data-gar]'); if(!b) return;
+    garantia = Number(b.dataset.gar); document.querySelectorAll('#s_garChips .chip').forEach(c=>c.classList.toggle('chip-on', c===b));
+  });
+  openModal(async ()=>{
+    const price = Number($('s_preco').value||0);
+    if(!(price>0)){ showToast('Informe o valor da venda'); return false; }
+    const loc = {status:'Vendido', dataVenda:$('s_data').value||todayISO(), precoFinal:price, formaPagamento:forma,
+      taxaMaquina: forma==='Cartão' ? Number($('s_taxa').value||0) : 0,
+      compradorNome:$('s_nome').value.trim(), compradorTelefone:$('s_tel').value.trim(), garantiaDias:garantia};
+    const db = {status:'Vendido', data_venda:loc.dataVenda, preco_final:price, forma_pagamento:forma, taxa_maquina:loc.taxaMaquina,
+      comprador_nome:loc.compradorNome, comprador_telefone:loc.compradorTelefone, garantia_dias:garantia};
+    try{
+      await patchDevice(d, db, loc);
+      renderDevices(); renderDashboard();
+      showToast('Venda registrada');
+      if($('s_print').checked) setTimeout(()=>printSaleTerm(d), 300);
+      return true;
+    }catch(e){ showToast('Erro: ' + e.message); return false; }
+  });
+  document.getElementById('modalSave').textContent = 'Confirmar venda';
+  setTimeout(()=>$('s_preco').focus(), 80);
+}
+
+/* ---------- anúncio ---------- */
+function buildAdText(d){
+  const title = deviceLabel(d) + (d.cor?` ${d.cor}`:'');
+  const lines = [`📱 ${title}`, ''];
+  lines.push(`✅ Condição: ${d.condicao}`);
+  if(d.bateria!=='') lines.push(`🔋 Bateria: ${d.bateria}%`);
+  if(d.acessorios) lines.push(`📦 Acompanha: ${d.acessorios}`);
+  if(d.observacoes) lines.push(`ℹ️ ${d.observacoes}`);
+  lines.push(`🛡️ Garantia de ${d.garantiaDias>0?d.garantiaDias:30} dias`);
+  if(d.precoVenda>0) lines.push('', `💰 ${fmt(d.precoVenda)}`);
+  lines.push('', `📍 ${BUSINESS_DISPLAY_NAME} — ${BUSINESS_ADDRESS}`, `🕘 ${BUSINESS_HOURS}`, `📲 Chame no WhatsApp: ${BUSINESS_PHONE}`);
+  return lines.join('\n');
+}
+function openAdModal(d){
+  document.querySelector('#modalBackdrop .modal').classList.remove('modal-wide');
+  document.getElementById('modalTitle').textContent = 'Texto do anúncio';
+  document.getElementById('modalBody').innerHTML = `
+    <div class="subtle" style="margin-bottom:8px;">Edite se quiser, depois copie e cole no Facebook, Instagram ou WhatsApp.</div>
+    <textarea id="adText" rows="13" style="width:100%;font-family:inherit;">${esc(buildAdText(d))}</textarea>
+    <div class="backup-options" style="margin-top:10px;">
+      <button class="btn btn-primary" id="adCopy">Copiar texto</button>
+      <button class="btn" id="adWhats">Enviar no WhatsApp</button>
+    </div>`;
+  document.getElementById('adCopy').addEventListener('click', async ()=>{
+    const t = document.getElementById('adText');
+    try{ await navigator.clipboard.writeText(t.value); }catch(e){ t.select(); document.execCommand('copy'); }
+    showToast('Texto copiado');
+  });
+  document.getElementById('adWhats').addEventListener('click', ()=>window.open('https://wa.me/?text='+encodeURIComponent(document.getElementById('adText').value), '_blank', 'noopener'));
+  document.getElementById('modalSave').style.display = 'none';
+  document.getElementById('modalCancel').textContent = 'Fechar';
+  openModal(async ()=>true);
+}
+
+/* ---------- impressões ---------- */
+function deviceFactsTable(d){
+  return `<table>
+    <tr><td class="lbl">Aparelho</td><td>${esc(deviceLabel(d))}${d.cor?' — '+esc(d.cor):''}</td></tr>
+    <tr><td class="lbl">IMEI</td><td>${esc(d.imei||'não informado')}</td></tr>
+    <tr><td class="lbl">Condição</td><td>${esc(d.condicao)}</td></tr>
+    ${d.bateria!==''?`<tr><td class="lbl">Saúde da bateria</td><td>${d.bateria}%</td></tr>`:''}
+    ${d.acessorios?`<tr><td class="lbl">Acompanha</td><td>${esc(d.acessorios)}</td></tr>`:''}
+  </table>`;
+}
+
+function printSaleTerm(d){
+  const until = d.garantiaDias>0 && d.dataVenda ? warrantyEndDate(d.dataVenda, d.garantiaDias) : '';
+  const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Termo de venda</title><style>${PRINT_CSS}</style></head><body>
+    <h1>Termo de Venda e Garantia de Aparelho</h1>
+    <div class="sub">Venda realizada em ${fmtDate(d.dataVenda)}</div>
+    ${printBusinessBlock()}
+    <h2>Comprador</h2>
+    <table><tr><td class="lbl">Nome</td><td>${esc(d.compradorNome||'—')}</td></tr><tr><td class="lbl">Telefone</td><td>${esc(d.compradorTelefone||'—')}</td></tr></table>
+    <h2>Aparelho vendido</h2>${deviceFactsTable(d)}
+    <h2>Valor</h2>
+    <table><tr><td class="lbl">Valor pago</td><td><b>${fmt(deviceRevenue(d))}</b></td></tr><tr><td class="lbl">Forma de pagamento</td><td>${esc(d.formaPagamento||'—')}</td></tr></table>
+    <h2>Garantia</h2>
+    <table><tr><td class="lbl">Prazo</td><td>${d.garantiaDias>0?`${d.garantiaDias} dias, até ${fmtDate(until)}`:'Sem garantia'}</td></tr></table>
+    <div class="clauses">
+      <p><b>1.</b> A garantia cobre defeitos de funcionamento que não tenham sido causados pelo uso, a partir da data da venda.</p>
+      <p><b>2.</b> A garantia <b>não cobre</b>: quedas, impactos, tela trincada ou com mancha, contato com líquidos ou umidade, oxidação, sinais de abertura por terceiros, uso de carregadores ou peças não originais e atualizações ou instalações que causem falha.</p>
+      <p><b>3.</b> O desgaste natural da bateria não é defeito. A saúde da bateria informada acima é a verificada no momento da venda.</p>
+      <p><b>4.</b> O vendedor declara que o aparelho está livre de bloqueios de conta (iCloud ou Google) e de restrições de operadora no momento da entrega. O comprador não deve ativar o bloqueio por perda ou remover a conta do aparelho sem avisar o vendedor durante a garantia.</p>
+      <p><b>5.</b> Para acionar a garantia, apresente este termo e o aparelho na loja, no horário de atendimento: ${esc(BUSINESS_HOURS)}.</p>
+    </div>
+    <div class="decl">O comprador declara que testou o aparelho, conferiu o IMEI acima e recebeu os itens listados em perfeito estado de funcionamento, concordando com as condições deste termo.</div>
+    <div class="sign"><div>${esc(d.compradorNome||'Comprador')}</div><div>${esc(BUSINESS_DISPLAY_NAME)}</div></div></body></html>`;
+  printHtmlDocument(html, 'Não foi possível gerar o termo de venda.');
+}
+
+function printPurchaseTerm(d){
+  const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Termo de compra</title><style>${PRINT_CSS}</style></head><body>
+    <h1>Termo de Compra de Aparelho Usado</h1>
+    <div class="sub">Compra realizada em ${fmtDate(d.dataCompra)}</div>
+    ${printBusinessBlock()}
+    <h2>Vendedor</h2>
+    <table><tr><td class="lbl">Nome</td><td>${esc(d.origemNome||'—')}</td></tr><tr><td class="lbl">CPF / RG</td><td>${esc(d.origemDocumento||'—')}</td></tr><tr><td class="lbl">Telefone</td><td>${esc(d.origemTelefone||'—')}</td></tr></table>
+    <h2>Aparelho comprado</h2>${deviceFactsTable(d)}
+    <h2>Valor</h2>
+    <table><tr><td class="lbl">Valor pago ao vendedor</td><td><b>${fmt(d.precoCompra)}</b></td></tr></table>
+    <div class="decl">O vendedor declara, sob sua responsabilidade, que é o legítimo proprietário do aparelho acima, que ele não é fruto de furto, roubo ou outra origem ilícita, que não possui pendências financeiras, que foi removida a conta pessoal (iCloud/Google) e que está ciente de que a venda é definitiva, recebendo o valor acima.</div>
+    <div class="sign"><div>${esc(d.origemNome||'Vendedor')}</div><div>${esc(BUSINESS_DISPLAY_NAME)}</div></div></body></html>`;
+  printHtmlDocument(html, 'Não foi possível gerar o termo de compra.');
+}

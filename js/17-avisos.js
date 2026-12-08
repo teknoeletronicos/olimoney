@@ -23,6 +23,15 @@ function buildAlerts(){
   state.orders.filter(o=>o.pago && !o.retornouGarantia && o.garantiaAte && o.garantiaAte>=today && o.garantiaAte<=limitISO).forEach(o=>{
     add('info', `Garantia de ${o.cliente} (${orderDeviceLabel(o)}) vence em ${fmtDate(o.garantiaAte)}`, {order:o});
   });
+  state.devices.filter(d=>d.status==='À venda' && deviceDaysInStock(d)>=30).forEach(d=>{
+    add('warn', `${deviceLabel(d)} está à venda há ${deviceDaysInStock(d)} dias: considere baixar o preço`, {goDevices:true});
+  });
+  state.devices.filter(d=>d.status==='Em preparação' && deviceDaysInStock(d)>=7).forEach(d=>{
+    add('info', `${deviceLabel(d)} está em preparação há ${deviceDaysInStock(d)} dias`, {goDevices:true});
+  });
+  state.devices.filter(d=>d.status==='Reservado' && deviceDaysInStock(d)>=7).forEach(d=>{
+    add('info', `${deviceLabel(d)} está reservado: conclua a venda ou libere`, {goDevices:true});
+  });
   const delivered = state.orders.filter(o=>o.status==='Entregue' && !o.pago);
   if(delivered.length){
     add('bad', `${delivered.length} aparelho(s) entregue(s) sem pagamento registrado: ${fmt(delivered.reduce((s,o)=>s+orderRevenue(o),0))} a receber`, {goOrders:true});
@@ -32,7 +41,7 @@ function buildAlerts(){
 
   let last = null; try{ last = localStorage.getItem('olimoney_last_backup'); }catch(e){}
   const backupAge = last ? daysSince(last) : null;
-  if(state.orders.length+state.sales.length>0 && (backupAge===null || backupAge>=7)){
+  if(state.orders.length+state.sales.length+state.devices.length>0 && (backupAge===null || backupAge>=7)){
     add('info', backupAge===null ? 'Você ainda não fez backup dos seus dados' : `Último backup foi há ${backupAge} dias`, {backup:true});
   }
   const rank = {bad:0, warn:1, info:2};
@@ -60,6 +69,7 @@ function renderAlerts(){
           ${a.order?`<button class="btn btn-sm" data-alert-os="${a.order.id}">Abrir OS</button>`:''}
           ${a.goOrders?`<button class="btn btn-sm" data-alert-go="orders">Ver ordens</button>`:''}
           ${a.goStock?`<button class="btn btn-sm" data-alert-go="stock">Ver estoque</button>`:''}
+          ${a.goDevices?`<button class="btn btn-sm" data-alert-go="devices">Ver celulares</button>`:''}
           ${a.backup?`<button class="btn btn-sm" data-alert-backup="1">Fazer backup</button>`:''}
         </span></div>`;
     }).join('') + (alerts.length>shown.length?`<div class="subtle" style="padding:8px 4px;">+ ${alerts.length-shown.length} aviso(s) menos urgentes</div>`:'');

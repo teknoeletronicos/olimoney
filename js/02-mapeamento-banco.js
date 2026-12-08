@@ -60,6 +60,32 @@ const CHECKLIST_ITEMS = [
 ];
 const CHECKLIST_STATUS_LABEL = {ok:'OK', falha:'Falha', nt:'Não testado'};
 
+/* ---------- celulares para revenda (tabela devices) ---------- */
+function deviceFromDb(r){
+  return {id:r.id, marca:r.marca||'', modelo:r.modelo||'', capacidade:r.capacidade||'', cor:r.cor||'', imei:r.imei||'',
+    condicao:r.condicao||'Seminovo', bateria:r.bateria==null?'':Number(r.bateria), acessorios:r.acessorios||'',
+    origemNome:r.origem_nome||'', origemTelefone:r.origem_telefone||'', origemDocumento:r.origem_documento||'', dataCompra:r.data_compra||'',
+    precoCompra:Number(r.preco_compra||0), custos:Array.isArray(r.custos)?r.custos:[], precoVenda:Number(r.preco_venda||0),
+    status:r.status||'Em preparação', anunciadoEm:r.anunciado_em||'', observacoes:r.observacoes||'',
+    dataVenda:r.data_venda||'', precoFinal:r.preco_final==null?null:Number(r.preco_final), formaPagamento:r.forma_pagamento||'',
+    taxaMaquina:Number(r.taxa_maquina||0), compradorNome:r.comprador_nome||'', compradorTelefone:r.comprador_telefone||'',
+    garantiaDias:r.garantia_dias==null?30:Number(r.garantia_dias), criadoEm:(r.created_at||'').slice(0,10)};
+}
+function deviceToDb(d){
+  return {marca:d.marca, modelo:d.modelo, capacidade:d.capacidade, cor:d.cor, imei:d.imei, condicao:d.condicao,
+    bateria:d.bateria===''||d.bateria==null?null:Number(d.bateria), acessorios:d.acessorios,
+    origem_nome:d.origemNome, origem_telefone:d.origemTelefone, origem_documento:d.origemDocumento, data_compra:d.dataCompra||null,
+    preco_compra:d.precoCompra, custos:d.custos||[], preco_venda:d.precoVenda, status:d.status,
+    anunciado_em:d.anunciadoEm, observacoes:d.observacoes, data_venda:d.dataVenda||null,
+    preco_final:d.precoFinal==null?null:d.precoFinal, forma_pagamento:d.formaPagamento||null, taxa_maquina:d.taxaMaquina||0,
+    comprador_nome:d.compradorNome, comprador_telefone:d.compradorTelefone, garantia_dias:d.garantiaDias};
+}
+/* custo total do aparelho = compra + recondicionamento (+ taxa da maquininha quando vendido) */
+function deviceRepairCost(d){ return (d.custos||[]).reduce((s,c)=>s+Number(c.valor||0),0); }
+function deviceTotalCost(d){ return Number(d.precoCompra||0) + deviceRepairCost(d); }
+function deviceRevenue(d){ return d.status==='Vendido' ? Number(d.precoFinal!=null?d.precoFinal:d.precoVenda) : 0; }
+function deviceLabel(d){ return [d.marca==='Apple'&&/iphone/i.test(d.modelo)?'':d.marca, d.modelo, d.capacidade].filter(Boolean).join(' '); }
+
 function expenseFromDb(r){ return {id:r.id, descricao:r.descricao, categoria:r.categoria, valor:Number(r.valor||0), data:r.data}; }
 function expenseToDb(g){ return {descricao:g.descricao, categoria:g.categoria, valor:g.valor, data:g.data}; }
 function saleFromDb(r){
@@ -85,7 +111,7 @@ function orderMediaFromDb(r){
 
 async function fetchAllData(){
   try{
-    const [pr, or_, ex, sa, si, om, sup, sp] = await Promise.all([
+    const [pr, or_, ex, sa, si, om, sup, sp, dv] = await Promise.all([
       sb.from('products').select('*').order('nome'),
       sb.from('orders').select('*').order('data_abertura', {ascending:false}),
       sb.from('expenses').select('*').order('data', {ascending:false}),
@@ -93,7 +119,8 @@ async function fetchAllData(){
       sb.from('sale_items').select('*'),
       sb.from('order_media').select('*').order('created_at', {ascending:false}),
       sb.from('suppliers').select('*').order('nome'),
-      sb.from('supplier_parts').select('*')
+      sb.from('supplier_parts').select('*'),
+      sb.from('devices').select('*').order('created_at', {ascending:false})
     ]);
     if(pr.error) throw pr.error;
     if(or_.error) throw or_.error;
@@ -103,6 +130,9 @@ async function fetchAllData(){
     if(om.error) throw om.error;
     if(sup.error) throw sup.error;
     if(sp.error) throw sp.error;
+    /* tabela nova: se o SQL de migração ainda não rodou, o resto do sistema continua funcionando */
+    state.devices = dv.error ? [] : dv.data.map(deviceFromDb);
+    if(dv.error) console.warn('Tabela devices ausente: rode o SQL de migração', dv.error.message);
     state.products = pr.data.map(productFromDb);
     state.orders = or_.data.map(orderFromDb);
     state.expenses = ex.data.map(expenseFromDb);

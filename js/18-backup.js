@@ -36,7 +36,7 @@ function openBackupModal(){
 function backupJson(){
   const data = {app:'OliMoney', exportadoEm:new Date().toISOString(), version:1,
     produtos:state.products, ordens:state.orders, gastos:state.expenses, vendas:state.sales, itensVenda:state.saleItems,
-    fornecedores:state.suppliers, pecasFornecedores:state.supplierParts};
+    celulares:state.devices, fornecedores:state.suppliers, pecasFornecedores:state.supplierParts};
   downloadBlob(new Blob([JSON.stringify(data,null,2)], {type:'application/json'}), `olimoney-backup-${todayISO()}.json`);
   markBackupDone(); showToast('Backup completo baixado');
 }
@@ -56,6 +56,8 @@ function backupExcel(){
       state.sales.map(s=>[d(s.data),s.formaPagamento,s.subtotal,s.desconto,s.taxaMaquina,s.total])),
     sheetXml('Itens vendidos', ['Data','Produto','Marca','Modelo','Qtd','Preco unit','Custo unit'],
       state.saleItems.map(i=>{ const s = state.sales.find(x=>x.id===i.saleId); return [s?d(s.data):'',i.produtoNome,i.marca,i.modelo,i.quantidade,i.precoUnit,i.custoUnit]; })),
+    sheetXml('Celulares', ['Modelo','Capacidade','Cor','IMEI','Condicao','Bateria %','Situacao','Compra','Custo compra','Custo reparos','Preco anunciado','Data venda','Valor venda','Forma pagamento','Comprador','Lucro'],
+      state.devices.map(x=>[x.modelo,x.capacidade,x.cor,x.imei,x.condicao,x.bateria===''?'':Number(x.bateria),x.status,d(x.dataCompra),x.precoCompra,deviceRepairCost(x),x.precoVenda,d(x.dataVenda),x.status==='Vendido'?deviceRevenue(x):'',x.formaPagamento,x.compradorNome,x.status==='Vendido'?deviceProfit(x):''])),
     sheetXml('Gastos', ['Data','Descricao','Categoria','Valor'], state.expenses.map(g=>[d(g.data),g.descricao,g.categoria,g.valor])),
     sheetXml('Estoque', ['Produto','Categoria','Marca','Modelo','Cor','Codigo','Custo','Venda','Estoque','Minimo','Controla estoque'],
       state.products.map(p=>[p.nome,p.categoria,p.marca,p.modelo,p.cor,p.codigoBarras,p.precoCusto,p.precoVenda,p.estoque,p.estoqueMinimo,p.controlaEstoque?'Sim':'Nao']))

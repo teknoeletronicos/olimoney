@@ -18,7 +18,7 @@ const BUSINESS_HOURS = "9h às 12h e 16h às 19h";                            //
 
 /* ============================= STATE ============================= */
 // Todos os dados do usuário logado ficam aqui em memória (carregados por fetchAllData).
-function emptyState(){ return { products: [], orders: [], expenses: [], sales: [], saleItems: [], orderMedia: [], suppliers: [], supplierParts: [] }; }
+function emptyState(){ return { products: [], orders: [], expenses: [], sales: [], saleItems: [], orderMedia: [], suppliers: [], supplierParts: [], devices: [] }; }
 let state = emptyState();
 let currentUser = null;
 let license = { trialStart: null, licensed: false, email: '' };

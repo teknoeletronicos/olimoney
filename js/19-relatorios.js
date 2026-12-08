@@ -73,10 +73,18 @@ function renderReports(){
   });
   document.getElementById('repProducts').innerHTML = barList(Object.entries(prod).map(([label,v])=>({label, value:v.profit, valueText:fmt(v.profit), note:`${v.qtd} un. · ${fmt(v.rev)}`})).sort((a,b)=>b.value-a.value).slice(0,8), 'var(--amber)');
 
+  /* celulares vendidos entram junto com os produtos, por modelo */
+  const devSold = state.devices.filter(d=>d.status==='Vendido' && inRange(d.dataVenda, from, to));
+  const devProfit = devSold.reduce((s,d)=>s+deviceProfit(d),0);
+  const devRev = devSold.reduce((s,d)=>s+deviceRevenue(d),0);
+  devSold.forEach(d=>{ const k = deviceLabel(d); prod[k] = prod[k] || {qtd:0, rev:0, profit:0}; prod[k].qtd += 1; prod[k].rev += deviceRevenue(d); prod[k].profit += deviceProfit(d); });
+  document.getElementById('repProducts').innerHTML = barList(Object.entries(prod).map(([label,v])=>({label, value:v.profit, valueText:fmt(v.profit), note:`${v.qtd} un. · ${fmt(v.rev)}`})).sort((a,b)=>b.value-a.value).slice(0,8), 'var(--amber)');
+
   /* de onde vem o lucro */
-  const salesProfit = t.profit + t.expense - orderProfit;
+  const salesProfit = t.profit + t.expense - orderProfit - devProfit;
   document.getElementById('repSplit').innerHTML = barList([
     {label:'Serviços (OS)', value:Math.max(orderProfit,0), valueText:fmt(orderProfit), note:`${fmt(orderRev)} faturados`},
-    {label:'Venda de produtos', value:Math.max(salesProfit,0), valueText:fmt(salesProfit), note:'depois do custo e da taxa'}
+    {label:'Venda de produtos', value:Math.max(salesProfit,0), valueText:fmt(salesProfit), note:'depois do custo e da taxa'},
+    {label:'Revenda de celulares', value:Math.max(devProfit,0), valueText:fmt(devProfit), note:`${devSold.length} aparelho(s) · ${fmt(devRev)}`}
   ]);
 }

@@ -765,3 +765,14 @@ svg text{font-family:'Plus Jakarta Sans',system-ui,sans-serif;}
 }
 .cash-kpis{grid-template-columns:repeat(3,1fr)}
 @media(max-width:760px){.cash-kpis{grid-template-columns:1fr}}
+
+/* ===== Celulares para revenda ===== */
+.dev-icon{width:40px;height:40px;border-radius:10px;background:var(--copper-tint);color:var(--copper);display:grid;place-items:center;flex:0 0 40px}
+.dev-icon svg{width:20px;height:20px}
+.dev-color{font-weight:500;color:#51606F}
+.dev-profit{font-size:13px;font-weight:700}
+.dev-profit.pos{color:var(--teal)}.dev-profit.neg{color:var(--red)}
+.dev-card.st-dev-Em-preparacao{border-left-color:var(--amber)}
+.dev-card.st-dev-A-venda{border-left-color:var(--copper)}
+.dev-card.st-dev-Reservado{border-left-color:var(--red)}
+.dev-card.st-dev-Vendido{border-left-color:var(--teal)}

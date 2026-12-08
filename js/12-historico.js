@@ -18,7 +18,7 @@ const HIST_PERIODS = [
   {key:'ano', label:'Este ano', range:()=>{ const y=new Date().getFullYear(); return [`${y}-01-01`, `${y}-12-31`]; }}
 ];
 const HIST_TYPES = [
-  {key:'', label:'Tudo'}, {key:'servico', label:'Serviços'}, {key:'venda', label:'Vendas'}, {key:'gasto', label:'Gastos'}
+  {key:'', label:'Tudo'}, {key:'servico', label:'Serviços'}, {key:'venda', label:'Vendas'}, {key:'aparelho', label:'Celulares'}, {key:'gasto', label:'Gastos'}
 ];
 function applyHistPeriod(key){
   const p = HIST_PERIODS.find(x=>x.key===key); if(!p) return;
@@ -51,6 +51,11 @@ function buildHistoryEntries(){
       return `${it.quantidade}x ${it.produtoNome}${detalhes ? ` (${detalhes})` : ''}`;
     }).join(', ') : 'Venda sem itens registrados';
     entries.push({id:s.id, data:s.data, tipo:'venda', tipoLabel:`Venda · ${s.formaPagamento}`, forma:s.formaPagamento, desc, valor:s.total});
+  });
+  state.devices.forEach(d=>{
+    if(d.status==='Vendido'){
+      entries.push({id:d.id, data:d.dataVenda, tipo:'aparelho', tipoLabel:`Celular · ${d.formaPagamento||'—'}`, forma:d.formaPagamento||'Outro', desc:`${deviceLabel(d)}${d.cor?' '+d.cor:''}${d.compradorNome?' — '+d.compradorNome:''}`, valor:deviceRevenue(d)});
+    }
   });
   state.expenses.forEach(g=>{
     entries.push({id:g.id, data:g.data, tipo:'gasto', tipoLabel:'Gasto', desc:g.descricao, valor:-Number(g.valor)});
@@ -106,8 +111,9 @@ function renderHistory(){
   const t = computeTotals(from, to);
   const servRev = base.filter(e=>e.tipo==='servico').reduce((s,e)=>s+e.valor,0);
   const vendaRev = base.filter(e=>e.tipo==='venda').reduce((s,e)=>s+e.valor,0);
+  const celRev = base.filter(e=>e.tipo==='aparelho').reduce((s,e)=>s+e.valor,0);
   document.getElementById('histRevenue').textContent = fmt(t.revenue);
-  document.getElementById('histRevenueNote').textContent = `Serviços ${fmt(servRev)} · Vendas ${fmt(vendaRev)}`;
+  document.getElementById('histRevenueNote').textContent = `Serviços ${fmt(servRev)} · Vendas ${fmt(vendaRev)} · Celulares ${fmt(celRev)}`;
   document.getElementById('histCost').textContent = fmt(t.cost);
   document.getElementById('histExpense').textContent = fmt(t.expense);
   const netEl = document.getElementById('histNet');
@@ -116,20 +122,20 @@ function renderHistory(){
   document.getElementById('histNetNote').textContent = t.revenue>0 ? `Margem de ${(t.profit/t.revenue*100).toFixed(0)}% sobre a receita` : 'Sem receitas no período';
 
   /* vendas por forma de pagamento */
-  const vendas = base.filter(e=>e.tipo==='venda');
+  const vendas = base.filter(e=>e.tipo==='venda' || e.tipo==='aparelho');
   const payEl = document.getElementById('histPay');
   if(vendas.length){
     const byPay = {}; vendas.forEach(e=>{ byPay[e.forma] = (byPay[e.forma]||0) + e.valor; });
-    const totalV = vendaRev || 1;
+    const totalV = (vendaRev + celRev) || 1;
     payEl.style.display = '';
-    payEl.innerHTML = `<div class="gx-cats-head"><b>Vendas por forma de pagamento</b><span class="subtle">${vendas.length} venda(s) · ticket médio ${fmt(vendaRev/vendas.length)}</span></div>` +
+    payEl.innerHTML = `<div class="gx-cats-head"><b>Vendas por forma de pagamento</b><span class="subtle">${vendas.length} venda(s) · ticket médio ${fmt((vendaRev+celRev)/vendas.length)}</span></div>` +
       Object.entries(byPay).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="cat-row static"><span class="cat-name">${esc(k)}</span><span class="cat-bar"><span style="width:${(v/totalV*100).toFixed(1)}%;background:var(--copper)"></span></span><span class="cat-val num">${fmt(v)}</span><span class="cat-pct">${(v/totalV*100).toFixed(0)}%</span></div>`).join('');
   } else payEl.style.display = 'none';
 
   /* lista agrupada por dia, com saldo do dia */
   const body = document.getElementById('historyTableBody');
   document.getElementById('historyEmpty').style.display = entries.length===0 ? '' : 'none';
-  const dotColor = {servico:'var(--teal)', venda:'var(--copper)', gasto:'var(--red)'};
+  const dotColor = {servico:'var(--teal)', venda:'var(--copper)', aparelho:'var(--amber)', gasto:'var(--red)'};
   const trash = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg>';
   const pencil = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
   let html = '', lastDay = null;
@@ -143,6 +149,7 @@ function renderHistory(){
     }
     let action = '';
     if(e.tipo==='venda') action = `<button class="icon-btn btn-danger" title="Excluir venda" data-del-sale-hist="${e.id}">${trash}</button>`;
+    else if(e.tipo==='aparelho') action = `<button class="icon-btn" title="Ver na aba Celulares" data-open-dev-hist="${e.id}">${pencil}</button>`;
     else if(e.tipo==='servico') action = `<button class="icon-btn" title="Abrir a OS" data-open-os-hist="${e.id}">${pencil}</button>`;
     else action = `<button class="icon-btn" title="Editar gasto" data-open-exp-hist="${e.id}">${pencil}</button>`;
     html += `<tr>
@@ -160,6 +167,8 @@ document.getElementById('historyTableBody').addEventListener('click', e=>{
   if(del) return deleteSale(del.dataset.delSaleHist);
   const os = e.target.closest('[data-open-os-hist]');
   if(os){ const o = state.orders.find(x=>x.id===os.dataset.openOsHist); if(o) openOrderModal(o); return; }
+  const dv = e.target.closest('[data-open-dev-hist]');
+  if(dv){ devicesStage='Vendido'; setView('devices'); return; }
   const ex = e.target.closest('[data-open-exp-hist]');
   if(ex){ const g = state.expenses.find(x=>x.id===ex.dataset.openExpHist); if(g) openExpenseModal(g); }
 });

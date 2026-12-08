@@ -39,6 +39,13 @@ function computeTotals(from, to){
       cost += Number(si.quantidade)*Number(si.custoUnit);
     }
   });
+  /* celulares vendidos: receita = valor da venda; custo = compra + reparos + taxa da maquininha */
+  state.devices.forEach(d=>{
+    if(d.status==='Vendido' && inRange(d.dataVenda, from, to)){
+      revenue += deviceRevenue(d);
+      cost += deviceTotalCost(d) + Number(d.taxaMaquina||0);
+    }
+  });
   state.expenses.forEach(g=>{
     if(inRange(g.data, from, to)) expense += Number(g.valor||0);
   });

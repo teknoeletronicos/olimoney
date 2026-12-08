@@ -50,6 +50,13 @@ function computeCash(date){
       lines.push({tipo:'Venda', desc:items||'Venda', forma:m, valor:Number(s.total)});
     }
   });
+  state.devices.forEach(d=>{
+    if(d.status==='Vendido' && d.dataVenda===date){
+      const m = CASH_METHODS.includes(d.formaPagamento) ? d.formaPagamento : 'Outro';
+      byMethod[m] += deviceRevenue(d); fees += Number(d.taxaMaquina||0);
+      lines.push({tipo:'Celular', desc:`${deviceLabel(d)}${d.cor?' '+d.cor:''}${d.compradorNome?' — '+d.compradorNome:''}`, forma:m, valor:deviceRevenue(d)});
+    }
+  });
   const expenses = state.expenses.filter(g=>g.data===date);
   expenses.forEach(g=>lines.push({tipo:'Gasto', desc:g.descricao, forma:g.categoria, valor:-Number(g.valor)}));
   const totalIn = Object.values(byMethod).reduce((a,b)=>a+b,0);
@@ -110,7 +117,7 @@ function renderCash(){
   /* movimentos */
   const list = document.getElementById('cashLines');
   list.innerHTML = c.lines.length ? c.lines.map(l=>`<tr>
-      <td><span class="type-badge"><i class="dot" style="background:${l.tipo==='Gasto'?'var(--red)':l.tipo==='Venda'?'var(--copper)':'var(--teal)'}"></i>${l.tipo}</span></td>
+      <td><span class="type-badge"><i class="dot" style="background:${l.tipo==='Gasto'?'var(--red)':l.tipo==='Venda'?'var(--copper)':l.tipo==='Celular'?'var(--amber)':'var(--teal)'}"></i>${l.tipo}</span></td>
       <td>${esc(l.desc)}</td><td>${esc(l.forma)}</td>
       <td class="right num" style="color:${l.valor<0?'var(--red)':'var(--teal)'};">${l.valor<0?'- ':''}${fmt(Math.abs(l.valor))}</td></tr>`).join('')
     : `<tr><td colspan="4"><div class="empty"><div class="empty-title">Nada movimentado neste dia</div></div></td></tr>`;

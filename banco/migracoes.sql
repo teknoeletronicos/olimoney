@@ -33,3 +33,58 @@ update public.products set controla_estoque = false, estoque = 0, estoque_minimo
 -- Peças de fornecedor: disponibilidade informada pelo fornecedor
 alter table public.supplier_parts add column if not exists disponivel boolean not null default true;
 alter table public.supplier_parts add column if not exists qtd_fornecedor integer;
+
+-- =====================================================================
+-- Revenda de celulares (aba "Celulares")
+-- Cada aparelho é um registro único (IMEI, estado, custo de compra, custos de recondicionamento e venda).
+-- =====================================================================
+create table if not exists public.devices (
+  id               uuid primary key default gen_random_uuid(),
+  user_id          uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  created_at       timestamptz not null default now(),
+  marca            text,
+  modelo           text not null,
+  capacidade       text,
+  cor              text,
+  imei             text,
+  condicao         text,            -- Novo, Seminovo, Usado
+  bateria          integer,         -- saúde da bateria em %
+  acessorios       text,            -- ex: Caixa, Carregador
+  origem_nome      text,            -- de quem comprou
+  origem_telefone  text,
+  origem_documento text,            -- CPF/RG de quem vendeu (termo de compra)
+  data_compra      date,
+  preco_compra     numeric(12,2) not null default 0,
+  custos           jsonb not null default '[]'::jsonb,   -- [{desc, valor, data}] recondicionamento
+  preco_venda      numeric(12,2) not null default 0,     -- preço anunciado
+  status           text not null default 'Em preparação',-- Em preparação, À venda, Reservado, Vendido
+  anunciado_em     text,            -- Facebook, Instagram, Loja...
+  observacoes      text,
+  data_venda       date,
+  preco_final      numeric(12,2),
+  forma_pagamento  text,
+  taxa_maquina     numeric(12,2) not null default 0,
+  comprador_nome   text,
+  comprador_telefone text,
+  garantia_dias    integer not null default 30
+);
+
+alter table public.devices enable row level security;
+
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='devices' and policyname='devices_select_own') then
+    create policy devices_select_own on public.devices for select using (auth.uid() = user_id);
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='devices' and policyname='devices_insert_own') then
+    create policy devices_insert_own on public.devices for insert with check (auth.uid() = user_id);
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='devices' and policyname='devices_update_own') then
+    create policy devices_update_own on public.devices for update using (auth.uid() = user_id);
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='devices' and policyname='devices_delete_own') then
+    create policy devices_delete_own on public.devices for delete using (auth.uid() = user_id);
+  end if;
+end $$;
+
+create index if not exists devices_user_status_idx on public.devices (user_id, status);

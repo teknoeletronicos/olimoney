@@ -34,6 +34,8 @@ js/                    Lógica, um arquivo por assunto, carregados NESTA ordem:
   18-backup                backup .json e planilha .xls
   19-relatorios            relatórios de lucro
   20-app-instalavel        PWA: instalar como app
+  21-celulares             revenda de celulares: lista, cadastro (IMEI), custos de reparo
+  21b-celulares-venda      venda, texto de anúncio, termo de venda e de compra
   99-inicializacao         ponto de entrada (sempre o último)
 banco/migracoes.sql    SQL para rodar no Supabase (seguro rodar mais de uma vez).
 ```
