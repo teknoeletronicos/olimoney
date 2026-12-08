@@ -1,11 +1,12 @@
 /* ============================================================
    LEITOR DE CÓDIGO DE BARRAS PELA CÂMERA
-   Usa o BarcodeDetector do navegador (Chrome no Android e no computador).
+   Usa o leitor do próprio navegador (BarcodeDetector) quando existe; senão carrega o ZXing (funciona no iPhone).
    Botões com data-scan="idDoCampo" abrem a câmera e preenchem o campo.
-   Se o navegador não tiver suporte, o leitor USB e a digitação continuam funcionando.
+   O leitor USB e a digitação continuam funcionando.
    ============================================================ */
 "use strict";
 let scannerStream = null, scannerTimer = null;
+const ZXING_URL = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
 
 function closeBarcodeScanner(){
   clearInterval(scannerTimer); scannerTimer = null;
@@ -13,22 +14,57 @@ function closeBarcodeScanner(){
   const el = document.getElementById('scannerOverlay'); if(el) el.remove();
 }
 
+/* leitor alternativo (ZXing), carregado só quando preciso: funciona no iPhone e em navegadores sem BarcodeDetector */
+function loadZXing(){
+  if(window.ZXing) return Promise.resolve(window.ZXing);
+  return new Promise((resolve, reject)=>{
+    const s = document.createElement('script');
+    s.src = ZXING_URL; s.onload = ()=>resolve(window.ZXing); s.onerror = ()=>reject(new Error('Sem internet para carregar o leitor'));
+    document.head.appendChild(s);
+  });
+}
+
+/* devolve uma função async (video) => texto do código ou null */
+async function makeBarcodeDecoder(){
+  if('BarcodeDetector' in window){
+    try{
+      const detector = new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','qr_code']});
+      return async video=>{ const r = await detector.detect(video); return r.length ? r[0].rawValue : null; };
+    }catch(e){ /* cai no ZXing */ }
+  }
+  const Z = await loadZXing();
+  const hints = new Map();
+  hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E, Z.BarcodeFormat.CODE_128, Z.BarcodeFormat.CODE_39, Z.BarcodeFormat.QR_CODE]);
+  hints.set(Z.DecodeHintType.TRY_HARDER, true);
+  const reader = new Z.MultiFormatReader(); reader.setHints(hints);
+  const canvas = document.createElement('canvas'); const ctx = canvas.getContext('2d', {willReadFrequently:true});
+  return async video=>{
+    const w = video.videoWidth, h = video.videoHeight; if(!w || !h) return null;
+    canvas.width = w; canvas.height = h; ctx.drawImage(video, 0, 0, w, h);
+    try{
+      const bitmap = new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(canvas)));
+      return reader.decode(bitmap).getText();
+    }catch(e){ return null; /* nenhum código no quadro: tenta de novo */ }
+  };
+}
+
 async function openBarcodeScanner(onCode){
-  if(!('BarcodeDetector' in window) || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-    showToast('Este navegador não lê código pela câmera. Use o Chrome, um leitor USB ou digite o código.');
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    showToast('Este navegador não abre a câmera. Use o Chrome ou o Safari atualizado, ou digite o código.');
     return;
   }
-  let detector;
-  try{ detector = new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','qr_code']}); }
-  catch(e){ detector = new BarcodeDetector(); }
+  showToast('Abrindo a câmera...');
+  let decode;
+  try{ decode = await makeBarcodeDecoder(); }
+  catch(e){ showToast(e.message + '. Digite o código ou use um leitor USB.'); return; }
   try{
-    scannerStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}, audio:false});
-  }catch(e){ showToast('Não consegui abrir a câmera. Permita o acesso à câmera no navegador.'); return; }
+    scannerStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:1280}, height:{ideal:720}}, audio:false});
+  }catch(e){ showToast('Não consegui abrir a câmera. Permita o acesso à câmera nas configurações do navegador.'); return; }
 
   const overlay = document.createElement('div');
   overlay.id = 'scannerOverlay'; overlay.className = 'scanner-overlay';
-  overlay.innerHTML = `<div class="scanner-box"><video playsinline muted></video><div class="scanner-line"></div></div>
-    <div class="scanner-hint">Aponte a câmera para o código de barras</div>
+  overlay.innerHTML = `<div class="scanner-box"><video playsinline muted autoplay></video><div class="scanner-line"></div></div>
+    <div class="scanner-hint">Aponte a câmera para o código de barras e segure firme</div>
     <button class="btn" id="scannerCancel">Cancelar</button>`;
   document.body.appendChild(overlay);
   const video = overlay.querySelector('video');
@@ -40,8 +76,8 @@ async function openBarcodeScanner(onCode){
     if(busy || video.readyState<2) return;
     busy = true;
     try{
-      const codes = await detector.detect(video);
-      if(codes.length){ const v = codes[0].rawValue; closeBarcodeScanner(); if(navigator.vibrate) navigator.vibrate(60); onCode(v); }
+      const code = await decode(video);
+      if(code){ closeBarcodeScanner(); if(navigator.vibrate) navigator.vibrate(60); onCode(code); }
     }catch(e){ /* quadro sem código: tenta de novo */ }
     busy = false;
   }, 250);
