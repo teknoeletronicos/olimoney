@@ -247,28 +247,27 @@
 
       <!-- GASTOS -->
       <section class="view" id="view-expenses">
-        <div class="toolbar">
-          <div class="field">
-            <label>Categoria</label>
-            <select id="expenseCategoryFilter">
-              <option value="">Todas</option>
-              <option>Aluguel</option>
-              <option>Energia</option>
-              <option>Água</option>
-              <option>Internet/Telefone</option>
-              <option>Fornecedores</option>
-              <option>Salários</option>
-              <option>Marketing</option>
-              <option>Manutenção</option>
-              <option>Outros</option>
-            </select>
+        <div class="toolbar gx-toolbar">
+          <div class="month-nav">
+            <button class="icon-btn" id="expPrev" title="Mês anterior" aria-label="Mês anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+            <input type="month" id="expMonth" aria-label="Mês">
+            <button class="icon-btn" id="expNext" title="Próximo mês" aria-label="Próximo mês"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
           </div>
+          <div class="field os-search"><input class="search-input" type="text" id="expenseSearch" placeholder="Buscar gasto..."></div>
           <div style="flex:1"></div>
+          <button class="btn" id="btnCopyFixed" title="Copia aluguel, energia, água, internet e salários do mês anterior">Copiar fixos do mês anterior</button>
           <button class="btn btn-primary" id="btnNewExpense">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-            Novo Gasto
+            Novo gasto
           </button>
         </div>
+        <div class="kpi-row gx-kpis">
+          <div class="kpi k-cost"><div class="kpi-label">Total de gastos no mês</div><div class="kpi-value num" id="expKpiTotal">R$ 0,00</div><div class="kpi-note" id="expKpiDelta">—</div></div>
+          <div class="kpi"><div class="kpi-label">Maior categoria</div><div class="kpi-value" id="expKpiTop" style="font-size:20px;">—</div><div class="kpi-note" id="expKpiTopNote">—</div></div>
+          <div class="kpi"><div class="kpi-label">Lançamentos</div><div class="kpi-value num" id="expKpiCount">0</div><div class="kpi-note" id="expKpiAvg">—</div></div>
+          <div class="kpi k-profit"><div class="kpi-label">Resultado do mês</div><div class="kpi-value num" id="expKpiResult">R$ 0,00</div><div class="kpi-note">Lucro dos serviços e vendas menos gastos</div></div>
+        </div>
+        <div class="panel gx-cats" id="expCats"></div>
         <div class="panel" style="padding:0;">
           <div class="table-scroll">
           <table>
@@ -277,64 +276,45 @@
           </table>
           </div>
           <div class="empty" id="expenseEmpty" style="display:none;">
-            <div class="empty-title">Nenhum gasto registrado</div>
-            <div>Registre aluguel, contas e outras despesas do negócio.</div>
+            <div class="empty-title">Nenhum gasto neste mês</div>
+            <div>Toque em "Novo gasto" ou copie os gastos fixos do mês anterior.</div>
           </div>
         </div>
       </section>
 
       <!-- HISTORICO -->
       <section class="view" id="view-history">
-        <div class="toolbar">
-          <div class="field">
-            <label>De</label>
-            <input type="date" id="histFrom">
-          </div>
-          <div class="field">
-            <label>Até</label>
-            <input type="date" id="histTo">
-          </div>
-          <div class="field">
-            <label>Tipo</label>
-            <select id="histType">
-              <option value="">Todos</option>
-              <option value="servico">Serviços</option>
-              <option value="venda">Vendas de produto</option>
-              <option value="gasto">Gastos</option>
-            </select>
-          </div>
+        <div class="stage-row" id="histPeriods"></div>
+        <div class="toolbar os-toolbar">
+          <div class="field"><label>De</label><input type="date" id="histFrom"></div>
+          <div class="field"><label>Até</label><input type="date" id="histTo"></div>
+          <div class="field os-search"><label>Buscar</label><input class="search-input" type="text" id="histSearch" placeholder="Cliente, produto, descrição..."></div>
           <div style="flex:1"></div>
           <button class="btn" id="btnExportCsv">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>
-            Exportar CSV
+            Exportar para Excel
           </button>
         </div>
+        <div class="stage-row" id="histTypes"></div>
 
-        <div class="hist-summary">
-          <div class="hs-card">
-            <div class="hs-label">Receitas no período</div>
-            <div class="hs-value num" id="histRevenue" style="color:var(--teal)">R$ 0,00</div>
-          </div>
-          <div class="hs-card">
-            <div class="hs-label">Saídas no período</div>
-            <div class="hs-value num" id="histExpense" style="color:var(--red)">R$ 0,00</div>
-          </div>
-          <div class="hs-card">
-            <div class="hs-label">Resultado</div>
-            <div class="hs-value num" id="histNet">R$ 0,00</div>
-          </div>
+        <div class="kpi-row gx-kpis">
+          <div class="kpi"><div class="kpi-label">Receitas</div><div class="kpi-value num" id="histRevenue" style="color:var(--teal)">R$ 0,00</div><div class="kpi-note" id="histRevenueNote">—</div></div>
+          <div class="kpi"><div class="kpi-label">Custos de peças e produtos</div><div class="kpi-value num" id="histCost">R$ 0,00</div><div class="kpi-note">Inclui taxa de maquininha</div></div>
+          <div class="kpi k-cost"><div class="kpi-label">Gastos</div><div class="kpi-value num" id="histExpense" style="color:var(--red)">R$ 0,00</div><div class="kpi-note">Aluguel, contas, etc.</div></div>
+          <div class="kpi k-profit"><div class="kpi-label">Lucro líquido</div><div class="kpi-value num" id="histNet">R$ 0,00</div><div class="kpi-note" id="histNetNote">—</div></div>
         </div>
+        <div class="panel" id="histPay" style="display:none;"></div>
 
         <div class="panel" style="padding:0;">
           <div class="table-scroll">
-          <table>
+          <table class="hist-table">
             <thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th class="right">Valor</th><th></th></tr></thead>
             <tbody id="historyTableBody"></tbody>
           </table>
           </div>
           <div class="empty" id="historyEmpty" style="display:none;">
-            <div class="empty-title">Nada por aqui ainda</div>
-            <div>Conclua ordens de serviço, registre vendas ou gastos para ver o histórico.</div>
+            <div class="empty-title">Nada neste período</div>
+            <div>Mude o período ou os filtros. Serviços pagos, vendas e gastos aparecem aqui.</div>
           </div>
         </div>
       </section>

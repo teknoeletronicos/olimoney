@@ -5,19 +5,43 @@
 "use strict";
 const histFrom = document.getElementById('histFrom');
 const histTo = document.getElementById('histTo');
-const histType = document.getElementById('histType');
-(function initHistDefaults(){
-  const [from,to] = monthRange(monthISO());
-  histFrom.value = from; histTo.value = to;
-})();
-[histFrom,histTo,histType].forEach(el=>el.addEventListener('change', renderHistory));
+const histSearch = document.getElementById('histSearch');
+let histTypeFilter = '';
+let histPeriodKey = 'mes';
+
+/* atalhos de período: devolvem [de, até] em data local */
+const HIST_PERIODS = [
+  {key:'hoje', label:'Hoje', range:()=>[todayISO(), todayISO()]},
+  {key:'7d', label:'Últimos 7 dias', range:()=>{ const d=new Date(); d.setDate(d.getDate()-6); return [localISODate(d), todayISO()]; }},
+  {key:'mes', label:'Este mês', range:()=>monthRange(monthISO())},
+  {key:'mespassado', label:'Mês passado', range:()=>{ const n=new Date(); const d=new Date(n.getFullYear(), n.getMonth()-1, 1); return monthRange(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`); }},
+  {key:'ano', label:'Este ano', range:()=>{ const y=new Date().getFullYear(); return [`${y}-01-01`, `${y}-12-31`]; }}
+];
+const HIST_TYPES = [
+  {key:'', label:'Tudo'}, {key:'servico', label:'Serviços'}, {key:'venda', label:'Vendas'}, {key:'gasto', label:'Gastos'}
+];
+function applyHistPeriod(key){
+  const p = HIST_PERIODS.find(x=>x.key===key); if(!p) return;
+  const [f,t] = p.range(); histFrom.value = f; histTo.value = t; histPeriodKey = key;
+}
+applyHistPeriod('mes');
+[histFrom,histTo].forEach(el=>el.addEventListener('change', ()=>{ histPeriodKey=''; renderHistory(); }));
+histSearch.addEventListener('input', renderHistory);
 document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+document.getElementById('histPeriods').addEventListener('click', e=>{
+  const b = e.target.closest('[data-period]'); if(!b) return;
+  applyHistPeriod(b.dataset.period); renderHistory();
+});
+document.getElementById('histTypes').addEventListener('click', e=>{
+  const b = e.target.closest('[data-htype]'); if(!b) return;
+  histTypeFilter = b.dataset.htype; renderHistory();
+});
 
 function buildHistoryEntries(){
   const entries = [];
   state.orders.forEach(o=>{
     if(o.pago){
-      entries.push({id:o.id, data:o.dataPagamento, tipo:'servico', tipoLabel:'Serviço', desc:`${o.cliente} — ${o.aparelho}`, valor:orderRevenue(o)});
+      entries.push({id:o.id, data:o.dataPagamento, tipo:'servico', tipoLabel:'Serviço', desc:`${o.cliente} — ${[o.marca,o.aparelho].filter(Boolean).join(' ')}`, valor:orderRevenue(o)});
     }
   });
   state.sales.forEach(s=>{
@@ -26,7 +50,7 @@ function buildHistoryEntries(){
       const detalhes = [it.marca, it.modelo, it.cor].filter(Boolean).join(' · ');
       return `${it.quantidade}x ${it.produtoNome}${detalhes ? ` (${detalhes})` : ''}`;
     }).join(', ') : 'Venda sem itens registrados';
-    entries.push({id:s.id, data:s.data, tipo:'venda', tipoLabel:`Venda · ${s.formaPagamento}`, desc, valor:s.total});
+    entries.push({id:s.id, data:s.data, tipo:'venda', tipoLabel:`Venda · ${s.formaPagamento}`, forma:s.formaPagamento, desc, valor:s.total});
   });
   state.expenses.forEach(g=>{
     entries.push({id:g.id, data:g.data, tipo:'gasto', tipoLabel:'Gasto', desc:g.descricao, valor:-Number(g.valor)});
@@ -58,47 +82,102 @@ async function deleteSale(saleId){
   }catch(e){ showToast('Erro ao excluir venda: ' + e.message); }
 }
 
+function currentHistoryEntries(){
+  const from = histFrom.value || '0000-00-00', to = histTo.value || '9999-99-99';
+  const q = (histSearch.value||'').toLowerCase().trim();
+  let entries = buildHistoryEntries().filter(e=>inRange(e.data, from, to));
+  if(q) entries = entries.filter(e=>(e.desc+' '+e.tipoLabel).toLowerCase().includes(q));
+  return entries;
+}
+
 function renderHistory(){
-  const from = histFrom.value, to = histTo.value, type = histType.value;
-  let entries = buildHistoryEntries().filter(e=>inRange(e.data, from||'0000-00-00', to||'9999-99-99'));
-  if(type) entries = entries.filter(e=>e.tipo===type);
+  const from = histFrom.value || '0000-00-00', to = histTo.value || '9999-99-99';
+  const base = currentHistoryEntries();
 
-  const revenue = entries.filter(e=>e.valor>0).reduce((s,e)=>s+e.valor,0);
-  const expense = entries.filter(e=>e.valor<0).reduce((s,e)=>s+(-e.valor),0);
-  document.getElementById('histRevenue').textContent = fmt(revenue);
-  document.getElementById('histExpense').textContent = fmt(expense);
+  document.getElementById('histPeriods').innerHTML = HIST_PERIODS.map(p=>`<button class="stage-chip ${histPeriodKey===p.key?'on':''}" data-period="${p.key}">${p.label}</button>`).join('');
+  document.getElementById('histTypes').innerHTML = HIST_TYPES.map(t=>{
+    const n = t.key ? base.filter(e=>e.tipo===t.key).length : base.length;
+    return `<button class="stage-chip ${histTypeFilter===t.key?'on':''}" data-htype="${t.key}">${t.label} <span class="stage-n">${n}</span></button>`;
+  }).join('');
+
+  const entries = histTypeFilter ? base.filter(e=>e.tipo===histTypeFilter) : base;
+
+  /* resumo do período (lucro real: receita - custos - gastos) */
+  const t = computeTotals(from, to);
+  const servRev = base.filter(e=>e.tipo==='servico').reduce((s,e)=>s+e.valor,0);
+  const vendaRev = base.filter(e=>e.tipo==='venda').reduce((s,e)=>s+e.valor,0);
+  document.getElementById('histRevenue').textContent = fmt(t.revenue);
+  document.getElementById('histRevenueNote').textContent = `Serviços ${fmt(servRev)} · Vendas ${fmt(vendaRev)}`;
+  document.getElementById('histCost').textContent = fmt(t.cost);
+  document.getElementById('histExpense').textContent = fmt(t.expense);
   const netEl = document.getElementById('histNet');
-  netEl.textContent = fmt(revenue-expense);
-  netEl.style.color = (revenue-expense)<0 ? 'var(--red)' : 'var(--teal)';
+  netEl.textContent = fmt(t.profit);
+  netEl.style.color = t.profit<0 ? 'var(--red)' : 'var(--teal)';
+  document.getElementById('histNetNote').textContent = t.revenue>0 ? `Margem de ${(t.profit/t.revenue*100).toFixed(0)}% sobre a receita` : 'Sem receitas no período';
 
+  /* vendas por forma de pagamento */
+  const vendas = base.filter(e=>e.tipo==='venda');
+  const payEl = document.getElementById('histPay');
+  if(vendas.length){
+    const byPay = {}; vendas.forEach(e=>{ byPay[e.forma] = (byPay[e.forma]||0) + e.valor; });
+    const totalV = vendaRev || 1;
+    payEl.style.display = '';
+    payEl.innerHTML = `<div class="gx-cats-head"><b>Vendas por forma de pagamento</b><span class="subtle">${vendas.length} venda(s) · ticket médio ${fmt(vendaRev/vendas.length)}</span></div>` +
+      Object.entries(byPay).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="cat-row static"><span class="cat-name">${esc(k)}</span><span class="cat-bar"><span style="width:${(v/totalV*100).toFixed(1)}%;background:var(--copper)"></span></span><span class="cat-val num">${fmt(v)}</span><span class="cat-pct">${(v/totalV*100).toFixed(0)}%</span></div>`).join('');
+  } else payEl.style.display = 'none';
+
+  /* lista agrupada por dia, com saldo do dia */
   const body = document.getElementById('historyTableBody');
   document.getElementById('historyEmpty').style.display = entries.length===0 ? '' : 'none';
   const dotColor = {servico:'var(--teal)', venda:'var(--copper)', gasto:'var(--red)'};
-  body.innerHTML = entries.map(e=>`
-    <tr>
+  const trash = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg>';
+  const pencil = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
+  let html = '', lastDay = null;
+  const dayTotals = {};
+  entries.forEach(e=>{ dayTotals[e.data] = (dayTotals[e.data]||0) + e.valor; });
+  entries.forEach(e=>{
+    if(e.data!==lastDay){
+      lastDay = e.data;
+      const wd = e.data ? parseISODateLocal(e.data).toLocaleDateString('pt-BR',{weekday:'long'}) : '';
+      html += `<tr class="day-row"><td colspan="3"><b>${fmtDate(e.data)}</b> <span class="subtle">${esc(wd)}</span></td><td class="right num" style="color:${dayTotals[e.data]<0?'var(--red)':'var(--ink)'};">Saldo do dia: ${dayTotals[e.data]<0?'- ':''}${fmt(Math.abs(dayTotals[e.data]))}</td><td></td></tr>`;
+    }
+    let action = '';
+    if(e.tipo==='venda') action = `<button class="icon-btn btn-danger" title="Excluir venda" data-del-sale-hist="${e.id}">${trash}</button>`;
+    else if(e.tipo==='servico') action = `<button class="icon-btn" title="Abrir a OS" data-open-os-hist="${e.id}">${pencil}</button>`;
+    else action = `<button class="icon-btn" title="Editar gasto" data-open-exp-hist="${e.id}">${pencil}</button>`;
+    html += `<tr>
       <td class="num">${fmtDate(e.data)}</td>
-      <td><span class="type-badge"><i class="dot" style="background:${dotColor[e.tipo]}"></i>${e.tipoLabel}</span></td>
+      <td><span class="type-badge"><i class="dot" style="background:${dotColor[e.tipo]}"></i>${esc(e.tipoLabel)}</span></td>
       <td>${esc(e.desc)}</td>
       <td class="right num" style="color:${e.valor<0?'var(--red)':'var(--teal)'};">${e.valor<0?'- ':''}${fmt(Math.abs(e.valor))}</td>
-      <td class="t-actions">${e.tipo==='venda' ? `<button class="icon-btn btn-danger" title="Excluir venda" data-del-sale-hist="${e.id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg></button>` : ''}</td>
-    </tr>`).join('');
+      <td class="t-actions">${action}</td>
+    </tr>`;
+  });
+  body.innerHTML = html;
 }
 document.getElementById('historyTableBody').addEventListener('click', e=>{
   const del = e.target.closest('[data-del-sale-hist]');
-  if(del) deleteSale(del.dataset.delSaleHist);
+  if(del) return deleteSale(del.dataset.delSaleHist);
+  const os = e.target.closest('[data-open-os-hist]');
+  if(os){ const o = state.orders.find(x=>x.id===os.dataset.openOsHist); if(o) openOrderModal(o); return; }
+  const ex = e.target.closest('[data-open-exp-hist]');
+  if(ex){ const g = state.expenses.find(x=>x.id===ex.dataset.openExpHist); if(g) openExpenseModal(g); }
 });
 
+/* exporta o que está na tela (período, tipo e busca). Separador ";" e vírgula decimal: abre direto no Excel em português. */
 function exportCsv(){
-  const entries = buildHistoryEntries();
-  let csv = 'Data,Tipo,Descricao,Valor\n';
+  const base = currentHistoryEntries();
+  const entries = histTypeFilter ? base.filter(e=>e.tipo===histTypeFilter) : base;
+  const num = v => Number(v).toFixed(2).replace('.', ',');
+  let csv = 'Data;Tipo;Descricao;Valor\r\n';
   entries.forEach(e=>{
-    csv += `${e.data},${e.tipoLabel},"${(e.desc||'').replace(/"/g,'""')}",${e.valor.toFixed(2)}\n`;
+    csv += `${fmtDate(e.data)};${e.tipoLabel};"${(e.desc||'').replace(/"/g,'""')}";${num(e.valor)}\r\n`;
   });
-  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const blob = new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8;'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url; a.download = 'olimoney-historico.csv';
+  a.href = url; a.download = `olimoney-historico-${histFrom.value||'inicio'}-a-${histTo.value||'hoje'}.csv`;
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  showToast('CSV exportado');
+  showToast(`${entries.length} lançamentos exportados`);
 }
