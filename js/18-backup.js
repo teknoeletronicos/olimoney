@@ -36,7 +36,7 @@ function openBackupModal(){
 function backupJson(){
   const data = {app:'OliMoney', exportadoEm:new Date().toISOString(), version:1,
     produtos:state.products, ordens:state.orders, gastos:state.expenses, vendas:state.sales, itensVenda:state.saleItems,
-    celulares:state.devices, fornecedores:state.suppliers, pecasFornecedores:state.supplierParts};
+    celulares:state.devices, fotosCelulares:state.deviceMedia.map(m=>({deviceId:m.deviceId, url:m.url, capa:m.capa})), fornecedores:state.suppliers, pecasFornecedores:state.supplierParts};
   downloadBlob(new Blob([JSON.stringify(data,null,2)], {type:'application/json'}), `olimoney-backup-${todayISO()}.json`);
   markBackupDone(); showToast('Backup completo baixado');
 }

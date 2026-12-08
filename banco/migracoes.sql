@@ -88,3 +88,37 @@ begin
 end $$;
 
 create index if not exists devices_user_status_idx on public.devices (user_id, status);
+
+-- =====================================================================
+-- Fotos dos celulares para revenda
+-- (os arquivos vão para o bucket "order-media", em uma pasta "devices")
+-- =====================================================================
+create table if not exists public.device_media (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  device_id   uuid not null references public.devices(id) on delete cascade,
+  path        text not null,
+  url         text not null,
+  capa        boolean not null default false,
+  created_at  timestamptz not null default now()
+);
+
+alter table public.device_media enable row level security;
+
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='device_media' and policyname='device_media_select_own') then
+    create policy device_media_select_own on public.device_media for select using (auth.uid() = user_id);
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='device_media' and policyname='device_media_insert_own') then
+    create policy device_media_insert_own on public.device_media for insert with check (auth.uid() = user_id);
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='device_media' and policyname='device_media_update_own') then
+    create policy device_media_update_own on public.device_media for update using (auth.uid() = user_id);
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='device_media' and policyname='device_media_delete_own') then
+    create policy device_media_delete_own on public.device_media for delete using (auth.uid() = user_id);
+  end if;
+end $$;
+
+create index if not exists device_media_device_idx on public.device_media (device_id);

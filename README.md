@@ -36,6 +36,7 @@ js/                    Lógica, um arquivo por assunto, carregados NESTA ordem:
   20-app-instalavel        PWA: instalar como app
   21-celulares             revenda de celulares: lista, cadastro (IMEI), custos de reparo
   21b-celulares-venda      venda, texto de anúncio, termo de venda e de compra
+  21c-celulares-fotos      fotos dos aparelhos (câmera/galeria, capa, compartilhar)
   99-inicializacao         ponto de entrada (sempre o último)
 banco/migracoes.sql    SQL para rodar no Supabase (seguro rodar mais de uma vez).
 ```

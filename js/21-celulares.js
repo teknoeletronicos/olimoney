@@ -104,9 +104,12 @@ function deviceCardHtml(d){
   const next = DEVICE_NEXT[d.status];
   const repairs = deviceRepairCost(d);
   const noPrice = !sold && !(d.precoVenda>0);
+  const cover = deviceCover(d.id);
+  const photoCount = devicePhotos(d.id).length;
   return `<article class="os-card dev-card st-dev-${d.status.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,'-')}">
     <div class="os-card-head">
-      <div class="dev-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></div>
+      ${cover ? `<button class="dev-thumb" data-dphotos="${d.id}" title="Ver fotos"><img src="${cover.url}" alt="" loading="lazy"></button>` :
+        `<button class="dev-icon" data-dphotos="${d.id}" title="Adicionar fotos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></button>`}
       <div class="os-main">
         <div class="os-client">${esc(deviceLabel(d))}${d.cor?` <span class="dev-color">· ${esc(d.cor)}</span>`:''}</div>
         <div class="os-device">${esc(d.condicao)}${d.bateria!==''?` · bateria ${d.bateria}%`:''}${d.imei?` · IMEI ${esc(d.imei)}`:''}${!imeiOk?' <span class="pill pill-red">IMEI inválido?</span>':''}</div>
@@ -128,6 +131,7 @@ function deviceCardHtml(d){
       ${d.status==='Reservado' ? `<button class="btn btn-sm btn-primary" data-dsell="${d.id}">Concluir venda</button>`:''}
       ${next ? `<button class="btn btn-sm" data-dnext="${d.id}">${next.label}</button>`:''}
       ${d.status==='À venda' ? `<button class="btn btn-sm" data-dnext-reserve="${d.id}">Reservar</button>`:''}
+      <button class="btn btn-sm" data-dphotos="${d.id}">Fotos${photoCount?` (${photoCount})`:''}</button>
       ${!sold ? `<button class="btn btn-sm" data-dcost="${d.id}">+ Custos</button><button class="btn btn-sm" data-dad="${d.id}">Anúncio</button>`:''}
       ${sold ? `<button class="btn btn-sm" data-dterm-sale="${d.id}">Termo de venda</button><button class="btn btn-sm" data-dundo="${d.id}">Desfazer venda</button>`:''}
       <span class="os-icons">
@@ -187,6 +191,7 @@ document.getElementById('deviceList').addEventListener('click', async e=>{
   if((d=find('data-dsell'))) return openSellModal(d);
   if((d=find('data-dnext'))) return changeDeviceStatus(d, DEVICE_NEXT[d.status].to);
   if((d=find('data-dnext-reserve'))) return changeDeviceStatus(d, 'Reservado');
+  if((d=find('data-dphotos'))) return openDevicePhotosModal(d);
   if((d=find('data-dcost'))) return openCostModal(d);
   if((d=find('data-dad'))) return openAdModal(d);
   if((d=find('data-dterm-sale'))) return printSaleTerm(d);
@@ -194,6 +199,7 @@ document.getElementById('deviceList').addEventListener('click', async e=>{
   if((d=find('data-dundo'))){ if(confirm('Desfazer a venda? O aparelho volta para "À venda" e o valor sai do caixa e do lucro.')) changeDeviceStatus(d, 'À venda'); return; }
   if((d=find('data-ddel')) && confirm(`Excluir ${deviceLabel(d)}${d.imei?' (IMEI '+d.imei+')':''}? Isso não pode ser desfeito.`)){
     try{
+      await removeDevicePhotosFromStorage(d.id);
       const {error} = await sb.from('devices').delete().eq('id', d.id);
       if(error) throw error;
       state.devices = state.devices.filter(x=>x.id!==d.id);

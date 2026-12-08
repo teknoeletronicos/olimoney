@@ -87,12 +87,19 @@ function openAdModal(d){
     <div class="backup-options" style="margin-top:10px;">
       <button class="btn btn-primary" id="adCopy">Copiar texto</button>
       <button class="btn" id="adWhats">Enviar no WhatsApp</button>
-    </div>`;
+    </div>
+    <div class="backup-options" style="margin-top:8px;">
+      <button class="btn" id="adShare">Compartilhar com fotos</button>
+      <button class="btn" id="adDownload">Baixar fotos (${devicePhotos(d.id).length})</button>
+    </div>
+    <div class="subtle" style="margin-top:8px;">${devicePhotos(d.id).length?'No celular, "Compartilhar com fotos" abre o WhatsApp, Facebook ou Instagram já com as fotos e o texto.':'Este aparelho ainda não tem fotos. Adicione pelo botão "Fotos" no cartão.'}</div>`;
   document.getElementById('adCopy').addEventListener('click', async ()=>{
     const t = document.getElementById('adText');
     try{ await navigator.clipboard.writeText(t.value); }catch(e){ t.select(); document.execCommand('copy'); }
     showToast('Texto copiado');
   });
+  document.getElementById('adShare').addEventListener('click', ()=>shareDeviceAd(d, document.getElementById('adText').value));
+  document.getElementById('adDownload').addEventListener('click', ()=>downloadDevicePhotos(d));
   document.getElementById('adWhats').addEventListener('click', ()=>window.open('https://wa.me/?text='+encodeURIComponent(document.getElementById('adText').value), '_blank', 'noopener'));
   document.getElementById('modalSave').style.display = 'none';
   document.getElementById('modalCancel').textContent = 'Fechar';

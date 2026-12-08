@@ -776,3 +776,9 @@ svg text{font-family:'Plus Jakarta Sans',system-ui,sans-serif;}
 .dev-card.st-dev-A-venda{border-left-color:var(--copper)}
 .dev-card.st-dev-Reservado{border-left-color:var(--red)}
 .dev-card.st-dev-Vendido{border-left-color:var(--teal)}
+.dev-thumb{width:56px;height:56px;flex:0 0 56px;border-radius:10px;overflow:hidden;border:1px solid #DDE2EA;padding:0;background:#EEF1F5;cursor:pointer}
+.dev-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+button.dev-icon{border:0;cursor:pointer}
+.dev-photo.is-cover{outline:2px solid var(--copper)}
+.media-cover-btn{border:0;cursor:pointer;font-family:inherit}
+.dev-photo .media-tag{font-size:10px}

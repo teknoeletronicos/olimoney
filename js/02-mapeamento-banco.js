@@ -80,6 +80,7 @@ function deviceToDb(d){
     preco_final:d.precoFinal==null?null:d.precoFinal, forma_pagamento:d.formaPagamento||null, taxa_maquina:d.taxaMaquina||0,
     comprador_nome:d.compradorNome, comprador_telefone:d.compradorTelefone, garantia_dias:d.garantiaDias};
 }
+function deviceMediaFromDb(r){ return {id:r.id, deviceId:r.device_id, path:r.path, url:r.url, capa:!!r.capa, createdAt:r.created_at}; }
 /* custo total do aparelho = compra + recondicionamento (+ taxa da maquininha quando vendido) */
 function deviceRepairCost(d){ return (d.custos||[]).reduce((s,c)=>s+Number(c.valor||0),0); }
 function deviceTotalCost(d){ return Number(d.precoCompra||0) + deviceRepairCost(d); }
@@ -111,7 +112,7 @@ function orderMediaFromDb(r){
 
 async function fetchAllData(){
   try{
-    const [pr, or_, ex, sa, si, om, sup, sp, dv] = await Promise.all([
+    const [pr, or_, ex, sa, si, om, sup, sp, dv, dm] = await Promise.all([
       sb.from('products').select('*').order('nome'),
       sb.from('orders').select('*').order('data_abertura', {ascending:false}),
       sb.from('expenses').select('*').order('data', {ascending:false}),
@@ -120,7 +121,8 @@ async function fetchAllData(){
       sb.from('order_media').select('*').order('created_at', {ascending:false}),
       sb.from('suppliers').select('*').order('nome'),
       sb.from('supplier_parts').select('*'),
-      sb.from('devices').select('*').order('created_at', {ascending:false})
+      sb.from('devices').select('*').order('created_at', {ascending:false}),
+      sb.from('device_media').select('*').order('created_at', {ascending:true})
     ]);
     if(pr.error) throw pr.error;
     if(or_.error) throw or_.error;
@@ -132,6 +134,7 @@ async function fetchAllData(){
     if(sp.error) throw sp.error;
     /* tabela nova: se o SQL de migração ainda não rodou, o resto do sistema continua funcionando */
     state.devices = dv.error ? [] : dv.data.map(deviceFromDb);
+    state.deviceMedia = dm.error ? [] : dm.data.map(deviceMediaFromDb);
     if(dv.error) console.warn('Tabela devices ausente: rode o SQL de migração', dv.error.message);
     state.products = pr.data.map(productFromDb);
     state.orders = or_.data.map(orderFromDb);
