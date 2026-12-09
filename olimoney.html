@@ -137,7 +137,7 @@
             <div class="panel-head">
               <div>
                 <div class="panel-title" id="chartTitle">Receita x Saídas</div>
-                <div class="panel-sub">Comparativo de faturamento e (custos + gastos)</div>
+                <div class="panel-sub">Faturamento, custos + gastos e lucro. Toque numa coluna para ver os valores</div>
               </div>
               <div class="filter-bar">
                 <button class="btn btn-sm" data-chart-gran="dia">Dia</button>
@@ -146,10 +146,12 @@
                 <button class="btn btn-sm" data-chart-gran="ano">Ano</button>
               </div>
             </div>
+            <div class="chart-summary" id="chartSummary"></div>
             <div id="chartWrap"></div>
             <div class="chart-legend">
               <span><i class="legend-dot" style="background:var(--teal)"></i>Faturamento</span>
               <span><i class="legend-dot" style="background:var(--red)"></i>Custos + Gastos</span>
+              <span><i class="legend-line"></i>Lucro</span>
             </div>
           </div>
 

@@ -817,3 +817,30 @@ button.dev-icon{border:0;cursor:pointer}
 .sc-actions .icon-btn{flex:none;}
 .sc-sell{min-width:0;}
 @media (max-width:560px){ .sc-actions{gap:4px;} .sc-sell{padding-left:6px; padding-right:6px; gap:4px;} .sc-actions .icon-btn{width:32px; height:32px;} }
+
+
+/* ---------- Painel: gráfico melhorado ---------- */
+.chart-summary{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:2px 0 12px;}
+.cs-item{background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:9px 11px; min-width:0;}
+.cs-lbl{font-size:11px; color:var(--muted); font-weight:600; line-height:1.25;}
+.cs-val{font-size:16px; font-weight:800; margin-top:3px; overflow-wrap:anywhere;}
+.cs-sub{font-size:11px; color:var(--ink-soft); margin-top:1px;}
+.ch-box{position:relative; width:100%; touch-action:pan-y; -webkit-tap-highlight-color:transparent;}
+.ch-box svg{display:block; max-width:100%; font-family:inherit;}
+.ch-band{fill:var(--copper-tint); opacity:0; transition:opacity .12s;}
+.ch-col.is-hover .ch-band{opacity:.7;}
+.ch-grow{transform-box:fill-box; transform-origin:bottom; animation:chGrow .55s cubic-bezier(.2,.7,.2,1) both;}
+@keyframes chGrow{from{transform:scaleY(0);}to{transform:scaleY(1);}}
+@media (prefers-reduced-motion:reduce){ .ch-grow{animation:none;} }
+.ch-tip{position:absolute; z-index:3; pointer-events:none; background:var(--ink); color:#fff; border-radius:10px; padding:9px 11px; font-size:12px; min-width:170px; box-shadow:0 8px 24px rgba(13,27,42,.28);}
+.ch-tip[hidden]{display:none;}
+.tip-title{font-weight:700; margin-bottom:6px;}
+.tip-row{display:flex; align-items:center; gap:7px; margin-top:3px;}
+.tip-row i{width:8px; height:8px; border-radius:2px; flex:none;}
+.tip-row b{margin-left:auto; padding-left:12px; font-weight:700;}
+.tip-profit{border-top:1px solid rgba(255,255,255,.18); margin-top:6px; padding-top:6px;}
+.tip-profit b{background:#fff; border-radius:4px; padding:0 5px;}
+.tip-sub{color:#B8C3D4; margin-top:4px; font-size:11px;}
+.ch-empty{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:13px; pointer-events:none;}
+.legend-line{display:inline-block; width:14px; height:0; border-top:2.5px solid var(--copper); border-radius:2px; margin-right:6px; vertical-align:middle;}
+@media (max-width:560px){ .chart-summary{grid-template-columns:1fr 1fr;} .chart-summary .cs-item:first-child{grid-column:1/-1;} .cs-val{font-size:15px;} }

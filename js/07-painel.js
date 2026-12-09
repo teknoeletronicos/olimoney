@@ -64,6 +64,36 @@ function buildChartBuckets(gran){
   return buckets;
 }
 
+/* ---------- Gráfico: Faturamento x Custos+Gastos, com linha de lucro ---------- */
+const CHART_UNIT = {dia:'dia', semana:'semana', mes:'mês', ano:'ano'};
+const MONTH_FULL = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+let chartData = [];          // dados do gráfico atual (usado pelo balão de detalhes)
+let chartLastKey = '';       // só anima quando muda período/mês
+
+function bucketFullLabel(gran, b){
+  if(gran==='dia') return fmtDate(b.from);
+  if(gran==='semana') return `${fmtDate(b.from)} a ${fmtDate(b.to)}`;
+  if(gran==='ano') return b.label;
+  const [y,m] = b.from.split('-'); return `${MONTH_FULL[Number(m)-1]} de ${y}`;
+}
+/* valores curtos para o eixo: 850 · 1,5 mil · 12 mil */
+function fmtShortBRL(n){
+  const a = Math.abs(n), sign = n<0 ? '-' : '';
+  if(a>=1000000) return `${sign}${(a/1000000).toFixed(1).replace('.',',')} mi`;
+  if(a>=10000) return `${sign}${Math.round(a/1000)} mil`;
+  if(a>=1000) return `${sign}${(a/1000).toFixed(1).replace('.',',')} mil`;
+  return `${sign}${Math.round(a)}`;
+}
+/* escala "bonita": passo 1, 2, 2.5 ou 5 × 10^n */
+function niceScale(min, max, ticks){
+  if(max<=min) max = min + 1;
+  const raw = (max-min)/ticks, pow = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1,2,2.5,5,10].map(m=>m*pow).find(st=>st>=raw) || 10*pow;
+  const lo = Math.floor(min/step)*step, hi = Math.ceil(max/step)*step;
+  const out = []; for(let v=lo; v<=hi+step/2; v+=step) out.push(Math.round(v*100)/100);
+  return {lo:out[0], hi:out[out.length-1], ticks:out};
+}
+
 function renderChart(){
   document.querySelectorAll('[data-chart-gran]').forEach(b=>b.classList.toggle('active', b.dataset.chartGran===chartGranularity));
   const titleMap = {dia:'Receita x Saídas — últimos 14 dias', semana:'Receita x Saídas — últimas 8 semanas', mes:'Receita x Saídas — últimos 6 meses', ano:'Receita x Saídas — últimos 5 anos'};
@@ -71,29 +101,102 @@ function renderChart(){
 
   const wrap = document.getElementById('chartWrap');
   const buckets = buildChartBuckets(chartGranularity);
-  const data = buckets.map(b=>{
+  chartData = buckets.map(b=>{
     const t = computeTotals(b.from, b.to);
-    return {label:b.label, revenue:t.revenue, out:t.cost+t.expense};
+    const out = t.cost + t.expense;
+    return {label:b.label, full:bucketFullLabel(chartGranularity,b), revenue:t.revenue, out, profit:t.revenue-out};
   });
-  const max = Math.max(1, ...data.map(d=>Math.max(d.revenue,d.out)));
-  const W=560,H=190,padB=26,groupW=W/data.length;
-  const fontSize = data.length>10 ? 8 : 10;
-  let bars='';
-  data.forEach((d,i)=>{
-    const x0 = i*groupW;
-    const bw = groupW*0.28;
-    const hRev = (d.revenue/max)*(H-padB-10);
-    const hOut = (d.out/max)*(H-padB-10);
-    const yBase = H-padB;
-    bars += `<rect x="${x0+groupW*0.18}" y="${yBase-hRev}" width="${bw}" height="${hRev}" rx="2" fill="var(--teal)"></rect>`;
-    bars += `<rect x="${x0+groupW*0.52}" y="${yBase-hOut}" width="${bw}" height="${hOut}" rx="2" fill="var(--red)"></rect>`;
-    bars += `<text x="${x0+groupW/2}" y="${H-8}" text-anchor="middle" font-size="${fontSize}" fill="var(--muted)" font-family="Work Sans">${d.label}</text>`;
+  const n = chartData.length;
+
+  /* resumo do período */
+  const totalProfit = chartData.reduce((s,d)=>s+d.profit,0);
+  const totalRev = chartData.reduce((s,d)=>s+d.revenue,0);
+  const withRev = chartData.filter(d=>d.revenue>0);
+  const best = withRev.length ? withRev.reduce((m,d)=> d.profit>m.profit ? d : m) : null;
+  const unit = CHART_UNIT[chartGranularity];
+  const sum = document.getElementById('chartSummary');
+  if(sum){
+    sum.innerHTML = `
+      <div class="cs-item"><div class="cs-lbl">Lucro no período</div><div class="cs-val num" style="color:${totalProfit<0?'var(--red)':'var(--teal)'}">${fmt(totalProfit)}</div></div>
+      <div class="cs-item"><div class="cs-lbl">Média de faturamento por ${unit}</div><div class="cs-val num">${fmt(totalRev/n)}</div></div>
+      <div class="cs-item"><div class="cs-lbl">Melhor ${unit}</div><div class="cs-val">${best ? esc(best.label) : '—'}</div>${best ? `<div class="cs-sub num">lucro ${fmt(best.profit)}</div>` : ''}</div>`;
+  }
+
+  /* geometria (desenha no tamanho real do contêiner, para o texto não ficar minúsculo no celular) */
+  const W = Math.max(280, wrap.clientWidth || 560), H = W<420 ? 220 : 270;
+  const padL = 40, padR = 8, padT = 12, padB = 26;
+  const innerW = W-padL-padR, innerH = H-padT-padB;
+  const minV = Math.min(0, ...chartData.map(d=>d.profit));
+  const maxV = Math.max(1, ...chartData.map(d=>Math.max(d.revenue,d.out)));
+  const sc = niceScale(minV, maxV, W<420 ? 3 : 4);
+  const y = v => padT + (sc.hi - v)/(sc.hi - sc.lo) * innerH;
+  const groupW = innerW/n, y0 = y(0);
+  const bw = Math.min(26, groupW*0.3), gap = Math.max(2, groupW*0.04);
+  const fs = W<420 ? 10 : 11;
+  const empty = totalRev===0 && chartData.every(d=>d.out===0);
+
+  const animKey = chartGranularity + '|' + (dashMonthInput.value||'');
+  const animate = animKey!==chartLastKey; chartLastKey = animKey;
+
+  let grid='', bars='', labels='', pts=[];
+  sc.ticks.forEach(v=>{
+    grid += `<line x1="${padL}" x2="${W-padR}" y1="${y(v)}" y2="${y(v)}" stroke="${v===0?'var(--ink-soft)':'var(--line)'}" ${v===0?'stroke-width="1"':'stroke-dasharray="3 4"'}></line>`;
+    grid += `<text x="${padL-6}" y="${y(v)+3.5}" text-anchor="end" font-size="${fs-1}" fill="var(--muted)">${fmtShortBRL(v)}</text>`;
   });
-  wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;">
-    <line x1="0" y1="${H-padB}" x2="${W}" y2="${H-padB}" stroke="var(--line)"></line>
-    ${bars}
-  </svg>`;
+  const step = groupW < 30 ? 2 : 1;   // pula rótulos quando as colunas ficam estreitas
+  chartData.forEach((d,i)=>{
+    const cx = padL + groupW*i + groupW/2;
+    const xr = cx - gap/2 - bw, xo = cx + gap/2;
+    const hR = Math.max(d.revenue>0?2:0, y0 - y(d.revenue)), hO = Math.max(d.out>0?2:0, y0 - y(d.out));
+    bars += `<g class="ch-col" data-i="${i}">
+      <rect class="ch-hit" x="${padL+groupW*i}" y="${padT}" width="${groupW}" height="${innerH}" fill="transparent"></rect>
+      <rect class="ch-band" x="${padL+groupW*i+1}" y="${padT}" width="${groupW-2}" height="${innerH}" rx="6"></rect>
+      <rect class="ch-bar${animate?' ch-grow':''}" x="${xr}" y="${y0-hR}" width="${bw}" height="${hR}" rx="3" fill="var(--teal)"></rect>
+      <rect class="ch-bar${animate?' ch-grow':''}" x="${xo}" y="${y0-hO}" width="${bw}" height="${hO}" rx="3" fill="var(--red)"></rect></g>`;
+    if((n-1-i)%step===0) labels += `<text x="${cx}" y="${H-8}" text-anchor="middle" font-size="${fs}" fill="${i===n-1?'var(--ink)':'var(--muted)'}" font-weight="${i===n-1?700:400}">${d.label}</text>`;
+    pts.push([cx, y(d.profit)]);
+  });
+  const line = pts.map((p,i)=>`${i?'L':'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const dots = pts.map((p,i)=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${i===n-1?4.5:3.2}" fill="#fff" stroke="var(--copper)" stroke-width="2"></circle>`).join('');
+
+  wrap.innerHTML = `<div class="ch-box">
+    <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Gráfico de faturamento, custos e gastos e lucro por ${unit}">
+      ${grid}${bars}
+      <path d="${line}" fill="none" stroke="var(--copper)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" class="ch-line"></path>
+      ${dots}${labels}
+    </svg>
+    ${empty ? '<div class="ch-empty">Sem movimentação neste período</div>' : ''}
+    <div class="ch-tip" id="chartTip" hidden></div>
+  </div>`;
+
+  /* balão de detalhes (mouse e toque) */
+  const box = wrap.querySelector('.ch-box'), tip = wrap.querySelector('#chartTip');
+  const showTip = i=>{
+    const d = chartData[i]; if(!d) return;
+    const margin = d.revenue>0 ? (d.profit/d.revenue*100) : null;
+    tip.innerHTML = `<div class="tip-title">${esc(d.full)}</div>
+      <div class="tip-row"><i style="background:var(--teal)"></i>Faturamento<b class="num">${fmt(d.revenue)}</b></div>
+      <div class="tip-row"><i style="background:var(--red)"></i>Custos + gastos<b class="num">${fmt(d.out)}</b></div>
+      <div class="tip-row tip-profit"><i style="background:var(--copper)"></i>Lucro<b class="num" style="color:${d.profit<0?'var(--red)':'var(--teal)'}">${fmt(d.profit)}</b></div>
+      ${margin===null ? '' : `<div class="tip-sub">Margem ${margin.toFixed(0)}%</div>`}`;
+    tip.hidden = false;
+    const cx = padL + groupW*i + groupW/2, tw = tip.offsetWidth;
+    tip.style.left = Math.max(4, Math.min(W - tw - 4, cx - tw/2)) + 'px';
+    tip.style.top = '4px';
+    box.querySelectorAll('.ch-col').forEach(c=>c.classList.toggle('is-hover', Number(c.dataset.i)===i));
+  };
+  const hideTip = ()=>{ tip.hidden = true; box.querySelectorAll('.ch-col').forEach(c=>c.classList.remove('is-hover')); };
+  const idxFrom = ev=>{ const r = box.getBoundingClientRect(); return Math.floor((ev.clientX - r.left - padL)/groupW); };
+  box.addEventListener('pointermove', ev=>{ const i = idxFrom(ev); (i>=0 && i<n) ? showTip(i) : hideTip(); });
+  box.addEventListener('pointerdown', ev=>{ const i = idxFrom(ev); (i>=0 && i<n) ? showTip(i) : hideTip(); });
+  box.addEventListener('pointerleave', ev=>{ if(ev.pointerType==='mouse') hideTip(); });
 }
+/* redesenha ao girar o celular / redimensionar a janela */
+let chartResizeT;
+window.addEventListener('resize', ()=>{
+  clearTimeout(chartResizeT);
+  chartResizeT = setTimeout(()=>{ const v = document.getElementById('view-dashboard'); if(v && v.classList.contains('active')) renderChart(); }, 150);
+});
 
 function renderLowStock(){
   const el = document.getElementById('lowStockList');

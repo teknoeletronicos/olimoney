@@ -15,7 +15,7 @@ js/                    Lógica, um arquivo por assunto, carregados NESTA ordem:
   04-autenticacao          login, cadastro, esqueci a senha
   05-navegacao             troca de abas, menu mobile
   06-calculos-derivados    faturamento / custo / lucro por período
-  07-painel                KPIs, gráfico, alertas
+  07-painel                KPIs, gráfico (barras + linha de lucro, com detalhes ao tocar), estoque baixo e vendas do dia
   08-ordens-servico        lista de OS, etapas, filtros e ações rápidas
   08b-formulario-os        formulário de nova OS / editar OS (checklists)
   08c-impressao-os         recibo de entrada e termo de garantia
