@@ -22,6 +22,7 @@ let BUSINESS_NAME = "";           // em maiúsculas, para mensagens
 let BUSINESS_DISPLAY_NAME = "";   // nome nos documentos impressos
 let BUSINESS_ADDRESS = "";        // endereço nos documentos impressos
 let BUSINESS_PHONE = "";          // telefone/WhatsApp da loja
+let BUSINESS_LOGO = "";           // logo/foto da loja (imagem em data URL) nos documentos
 let BUSINESS_HOURS = "";          // horário de atendimento
 
 /* ============================= STATE ============================= */

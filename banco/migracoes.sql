@@ -218,3 +218,10 @@ end $$;
 drop trigger if exists profiles_protect_trg on public.profiles;
 create trigger profiles_protect_trg before insert or update on public.profiles
   for each row execute function public.profiles_protect();
+
+-- =====================================================================
+-- Logo/foto da loja (aparece no menu e nos documentos) e foto dos produtos
+-- =====================================================================
+alter table public.profiles add column if not exists logo text;                -- imagem pequena em formato data URL
+alter table public.products add column if not exists foto_url  text;           -- foto do produto (Storage, bucket order-media, pasta products)
+alter table public.products add column if not exists foto_path text;

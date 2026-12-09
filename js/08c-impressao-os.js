@@ -56,13 +56,20 @@ const PRINT_CSS = `
   .sign div{width:45%; text-align:center; border-top:1px solid #333; padding-top:6px; font-size:12px;}
   @media print{ body{padding:10mm;} }`;
 
+/* logo da loja (enviada em Minha conta) para os documentos; vazio se não houver */
+function printLogoHtml(h){
+  return BUSINESS_LOGO ? `<img src="${BUSINESS_LOGO}" alt="" style="max-height:${h||64}px;max-width:${(h||64)*3}px;object-fit:contain;">` : '';
+}
 function printBusinessBlock(){
+  const logo = printLogoHtml(64);
   return `<h2>Dados da assistência técnica</h2>
-    <table>
+    <div style="display:flex;align-items:center;gap:16px;">
+    ${logo ? `<div style="flex:0 0 auto;">${logo}</div>` : ''}
+    <table style="flex:1;">
       <tr><td class="lbl">Empresa</td><td>${esc(BUSINESS_DISPLAY_NAME)}</td></tr>
       ${BUSINESS_ADDRESS?`<tr><td class="lbl">Endereço</td><td>${esc(BUSINESS_ADDRESS)}</td></tr>`:''}
       ${BUSINESS_PHONE?`<tr><td class="lbl">Telefone</td><td>${esc(BUSINESS_PHONE)}</td></tr>`:''}
-    </table>`;
+    </table></div>`;
 }
 function printCustomerBlock(o){
   return `<h2>Dados do cliente</h2>
@@ -121,110 +128,78 @@ function printIntakeReceipt(order){
   printHtmlDocument(html, 'Não foi possível gerar o recibo de entrada.');
 }
 
-/* ---------- 2) Termo de garantia (cláusulas 1 a 4) ---------- */
-const WARRANTY_CLAUSES_HTML = `
-      <h2>1. DA COBERTURA DA GARANTIA</h2>
-      <div class="clauses">
-        <p style="margin:8px 0; font-size:12px;">1.1. A garantia concedida pela ${esc(BUSINESS_NAME)} aplica-se exclusivamente ao serviço executado e/ou à peça, componente ou módulo substituído, conforme descrito na respectiva Ordem de Serviço.</p>
-        
-        <p style="margin:8px 0; font-size:12px;"><strong>1.2. Durante o prazo de garantia, serão avaliados e, quando constatada a responsabilidade do serviço ou da peça instalada, poderão ser corrigidos sem custo adicional ao cliente:</strong></p>
-        <ul style="margin:4px 0 8px 20px; padding:0; font-size:12px;">
-          <li>a) defeitos de funcionamento diretamente relacionados à peça ou componente substituído;</li>
-          <li>b) falhas decorrentes comprovadamente de erro de instalação, montagem ou execução do serviço realizado pela assistência técnica;</li>
-          <li>c) defeitos de fabricação apresentados pela peça ou componente instalado, desde que não decorrentes de dano externo, mau uso ou qualquer outra condição posterior à entrega do aparelho;</li>
-          <li>d) problemas que apresentem relação direta e comprovada com o reparo realizado, desde que o aparelho permaneça nas mesmas condições em que foi entregue e não tenha sofrido intervenção posterior.</li>
-        </ul>
+/* ---------- 2) Termo de garantia (curto: cabe em uma folha A4) ---------- */
+const WARRANTY_CSS = `
+  @page{size:A4; margin:9mm 11mm;}
+  *{box-sizing:border-box;}
+  body{font-family:Arial,Helvetica,sans-serif; color:#0D1B2A; margin:0; padding:0; font-size:11.2px; line-height:1.42;}
+  .wh{display:flex; align-items:center; gap:12px; border-bottom:2px solid #0D1B2A; padding-bottom:7px; margin-bottom:7px;}
+  .wh .biz{flex:1; font-size:11px; line-height:1.35;}
+  .wh .biz b{font-size:15px;}
+  h1{font-size:15px; margin:0; text-align:center; letter-spacing:.04em;}
+  .wsub{text-align:center; color:#555; font-size:10.5px; margin:1px 0 7px;}
+  table.dt{width:100%; border-collapse:collapse; margin-bottom:6px;}
+  table.dt td{border:1px solid #bbb; padding:2.5px 6px; vertical-align:top; font-size:11px;}
+  table.dt td.l{background:#f1f1ec; font-weight:700; width:15%; color:#333;}
+  .wprazo{border:1.5px solid #0D1B2A; padding:5px 8px; margin:0 0 7px; font-size:12px; text-align:center; font-weight:700;}
+  .wchk{font-size:10.5px; margin:0 0 6px; padding:3px 6px; background:#f6f6f2;}
+  ol.cl{margin:0 0 6px; padding-left:16px;}
+  ol.cl li{margin:0 0 4.5px; text-align:justify;}
+  .wdecl{font-size:10.5px; border:1px solid #bbb; padding:4px 7px; margin-bottom:4px; text-align:justify;}
+  .wloc{margin:10px 0 0; font-size:11px;}
+  .wsign{display:flex; justify-content:space-between; gap:30px; margin-top:26px;}
+  .wsign div{flex:1; text-align:center; border-top:1px solid #333; padding-top:3px; font-size:10.5px;}`;
 
-        <p style="margin:8px 0; font-size:12px;">1.3. A garantia não representa cobertura integral do aparelho. Componentes, funções ou defeitos que não estejam relacionados ao serviço realizado ou à peça substituída não estarão automaticamente abrangidos pela garantia.</p>
-
-        <p style="margin:8px 0; font-size:12px;">1.4. Em serviços realizados em placa, circuito eletrônico ou componentes internos, a garantia ficará limitada à área, componente ou defeito efetivamente reparado, não abrangendo outros componentes ou defeitos que venham a surgir posteriormente sem relação comprovada com o serviço executado.</p>
-
-        <p style="margin:8px 0; font-size:12px;">1.5. A constatação de eventual defeito coberto pela garantia dependerá de avaliação técnica realizada pela ${esc(BUSINESS_NAME)}. O simples fato de o aparelho apresentar algum problema durante o período de garantia não significa, por si só, que o reparo será considerado coberto.</p>
-      </div>
-
-      <h2>2. DAS SITUAÇÕES NÃO COBERTAS PELA GARANTIA</h2>
-      <div class="clauses">
-        <p style="margin:8px 0; font-size:12px;">2.1. A garantia não abrangerá danos, defeitos ou falhas decorrentes de fatos posteriores à realização do serviço, incluindo, mas não se limitando a:</p>
-        <ul style="margin:4px 0 8px 20px; padding:0; font-size:11.5px;">
-          <li>a) quedas, impactos, pressão, torção ou qualquer outro dano físico;</li>
-          <li>b) contato ou exposição a água, líquidos, umidade, vapor ou outros agentes que possam causar oxidação ou corrosão;</li>
-          <li>c) mau uso, utilização inadequada ou em desacordo com as características e recomendações do fabricante;</li>
-          <li>d) danos provocados por carregadores, cabos, fontes, baterias, acessórios ou outros componentes incompatíveis ou defeituosos;</li>
-          <li>e) sobretensão, curto-circuito, descarga elétrica ou outras ocorrências de origem elétrica externas ao serviço realizado;</li>
-          <li>f) abertura, desmontagem, alteração, modificação ou tentativa de reparo realizada pelo cliente ou por terceiros após a entrega do aparelho;</li>
-          <li>g) remoção, rompimento ou alteração de lacres de identificação ou elementos de segurança eventualmente utilizados pela assistência;</li>
-          <li>h) danos estéticos ou físicos ocorridos após a entrega do equipamento, incluindo riscos, trincas, quebras, amassados, deformações ou descolamentos decorrentes de impacto ou manuseio inadequado;</li>
-          <li>i) desgaste natural decorrente do uso do aparelho ou de componentes sujeitos a desgaste, quando não caracterizado defeito relacionado ao serviço ou à peça instalada;</li>
-          <li>j) defeitos ou falhas em componentes que não tenham sido objeto do serviço realizado;</li>
-          <li>k) problemas decorrentes de acessórios, periféricos ou componentes adicionais instalados pelo cliente após a realização do serviço;</li>
-          <li>l) danos decorrentes de vírus, aplicativos, alterações de software, atualizações, restaurações, desbloqueios, modificações de sistema ou outras intervenções de software, quando não relacionadas ao serviço contratado;</li>
-          <li>m) perda, corrupção ou indisponibilidade de dados, arquivos, fotos, vídeos, contatos, aplicativos ou demais informações armazenadas no aparelho.</li>
-        </ul>
-
-        <p style="margin:8px 0; font-size:12px;">2.2. Nos casos em que houver indícios de líquido, oxidação, impacto, intervenção de terceiros ou qualquer outra condição que possa ter relação com o defeito apresentado, o aparelho poderá ser submetido à avaliação técnica antes da definição da cobertura da garantia.</p>
-
-        <p style="margin:8px 0; font-size:12px;">2.3. Caso seja constatado que o problema apresentado não possui relação com o serviço executado ou com a peça instalada, o atendimento será considerado fora da garantia, sendo o cliente informado sobre eventual necessidade de novo orçamento antes da realização de qualquer serviço adicional.</p>
-      </div>
-
-      <h2>3. DA GARANTIA DE PEÇAS E COMPONENTES</h2>
-      <div class="clauses">
-        <p style="margin:8px 0; font-size:12px;">3.1. Quando o serviço envolver a substituição de peça ou componente, a garantia estará vinculada à peça efetivamente instalada e ao respectivo serviço de instalação, observadas as condições deste Termo e o prazo informado na Ordem de Serviço.</p>
-
-        <p style="margin:8px 0; font-size:12px;">3.2. A substituição de uma peça durante o período de garantia não implica renovação automática ou reinício do prazo de garantia originalmente aplicável, salvo quando houver disposição legal ou condição expressamente estabelecida pela assistência.</p>
-
-        <p style="margin:8px 0; font-size:12px;">3.3. Peças que apresentem sinais de dano físico, líquido, oxidação, quebra, mau uso ou intervenção posterior poderão ser submetidas à análise para determinação da cobertura.</p>
-      </div>
-
-      <h2>4. DA ANÁLISE E ATENDIMENTO EM GARANTIA</h2>
-      <div class="clauses">
-        <p style="margin:8px 0; font-size:12px;">4.1. Para solicitar atendimento em garantia, o cliente deverá apresentar o aparelho para avaliação técnica e, quando solicitado, a Ordem de Serviço e/ou o Termo de Garantia correspondente.</p>
-
-        <p style="margin:8px 0; font-size:12px;">4.2. O aparelho deverá ser apresentado em condições que permitam a realização da análise técnica.</p>
-
-        <p style="margin:8px 0; font-size:12px;">4.3. A ${esc(BUSINESS_NAME)} poderá realizar testes e procedimentos técnicos necessários para identificar a origem do problema informado pelo cliente.</p>
-
-        <p style="margin:8px 0; font-size:12px;">4.4. Sendo constatado que o problema está abrangido pela garantia, será realizado o procedimento necessário para correção do defeito, observadas as condições técnicas aplicáveis.</p>
-
-        <p style="margin:8px 0; font-size:12px;">4.5. Caso seja constatado que o problema não está relacionado ao serviço ou à peça anteriormente instalada, qualquer novo reparo dependerá de prévia autorização e, quando aplicável, de novo orçamento.</p>
-
-        <p style="margin:8px 0; font-size:12px;">4.6. A garantia será considerada aplicável somente aos problemas efetivamente relacionados ao serviço realizado ou à peça substituída, não abrangendo automaticamente outros defeitos identificados durante a análise.</p>
-      </div>
-
-`;
+function warrantyChecklistLine(order){
+  /* checklist de saída resumido em uma linha (só o que foi marcado) */
+  if(!checklistWasFilled(order.checklistSaida)) return '';
+  const cl = order.checklistSaida || {};
+  const ok = CHECKLIST_ITEMS.filter(i=>cl[i.key]==='ok').map(i=>i.label);
+  const bad = CHECKLIST_ITEMS.filter(i=>cl[i.key]==='falha').map(i=>i.label);
+  return `<div class="wchk"><b>Testado na entrega:</b> ${ok.length?'<span style="color:#12805C">✓ '+ok.map(esc).join(', ')+'</span>':'—'}${bad.length?` &nbsp;<b style="color:#C8372D">Com falha/ressalva:</b> ${bad.map(esc).join(', ')}`:''}</div>`;
+}
 
 function printWarranty(order){
   if(!order) return;
-  const garantiaTxt = order.garantiaAte
-    ? `${order.garantiaDias || 90} dias, válida até ${fmtDate(order.garantiaAte)}`
-    : `${order.garantiaDias || 90} dias a partir da entrega`;
-
-  /* checklist de SAÍDA: o que foi testado na entrega do aparelho, depois do reparo */
-  const saidaHtml = checklistWasFilled(order.checklistSaida)
-    ? `<h2>Checklist de saída (testado na entrega, após o reparo)</h2>
-       <table class="checklist-print">${buildChecklistTableHtml(order.checklistSaida)}</table>`
-    : '';
-
+  const dias = order.garantiaDias==null ? 90 : Number(order.garantiaDias);
+  const prazoTxt = dias>0
+    ? `GARANTIA DO SERVIÇO: ${dias} dias${order.garantiaAte ? ', válida até ' + fmtDate(order.garantiaAte) : ', contados da entrega do aparelho'}`
+    : 'Sem garantia adicional do serviço (permanece a garantia legal do consumidor)';
+  const loja = esc(BUSINESS_DISPLAY_NAME || 'a assistência técnica');
+  const doc = (profile && profile.documento) ? ` · CPF/CNPJ ${esc(profile.documento)}` : '';
+  const logo = printLogoHtml(54);
+  const local = [(profile && profile.cidade), (profile && profile.uf)].filter(Boolean).join('/');
   const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Termo de Garantia - OS #${orderShortId(order)}</title>
-    <style>${PRINT_CSS}</style></head><body>
-      <h1>Termo de Garantia</h1>
-      <div class="sub">Ordem de Serviço nº ${orderShortId(order)} — emitido em ${fmtDate(todayISO())}</div>
-      ${printBusinessBlock()}
-      ${printCustomerBlock(order)}
+    <style>${WARRANTY_CSS}</style></head><body>
+      <div class="wh">${logo}<div class="biz"><b>${esc(BUSINESS_DISPLAY_NAME || 'Assistência técnica')}</b>${doc}
+        ${BUSINESS_ADDRESS?`<br>${esc(BUSINESS_ADDRESS)}`:''}${BUSINESS_PHONE?`<br>Tel./WhatsApp: ${esc(BUSINESS_PHONE)}`:''}${BUSINESS_HOURS?` · Atendimento: ${esc(BUSINESS_HOURS)}`:''}</div></div>
+      <h1>TERMO DE GARANTIA DE SERVIÇO</h1>
+      <div class="wsub">Ordem de Serviço nº ${orderShortId(order)} · emitido em ${fmtDate(todayISO())}</div>
 
-      <h2>Dados do aparelho e serviço</h2>
-      <table>
-        <tr><td class="lbl">Aparelho / Modelo</td><td>${esc(orderDeviceLabel(order))}</td></tr>
-        <tr><td class="lbl">Defeito relatado</td><td>${esc(order.defeito||'—')}</td></tr>
-        <tr><td class="lbl">Serviço realizado</td><td>${esc(order.observacoes||'—')}</td></tr>
-        <tr><td class="lbl">Valor do serviço</td><td>${fmt(order.valorServico)}</td></tr>
-        <tr><td class="lbl">Data de conclusão</td><td>${fmtDate(order.dataPagamento || order.dataAbertura)}</td></tr>
-        <tr><td class="lbl">Prazo de garantia</td><td>${esc(garantiaTxt)}</td></tr>
+      <table class="dt">
+        <tr><td class="l">Cliente</td><td>${esc(order.cliente)}</td><td class="l">CPF</td><td>${esc(order.cpf||'—')}</td></tr>
+        <tr><td class="l">Telefone</td><td>${esc(order.telefone||'—')}</td><td class="l">Aparelho</td><td>${esc(orderDeviceLabel(order))}</td></tr>
+        <tr><td class="l">Defeito relatado</td><td colspan="3">${esc(order.defeito||'—')}</td></tr>
+        <tr><td class="l">Serviço realizado</td><td colspan="3">${esc(order.observacoes||'—')}</td></tr>
+        <tr><td class="l">Valor</td><td>${fmt(order.valorServico)}</td><td class="l">Concluído em</td><td>${fmtDate(order.dataPagamento || order.dataAbertura)}</td></tr>
       </table>
+      <div class="wprazo">${esc(prazoTxt)}</div>
+      ${warrantyChecklistLine(order)}
 
-      ${saidaHtml}
-      ${WARRANTY_CLAUSES_HTML}
+      <ol class="cl">
+        <li><b>O que é coberto.</b> A garantia cobre somente o serviço executado e/ou a peça substituída descritos acima, contra defeito de execução ou de fabricação da peça. Ela <u>não</u> é garantia do aparelho inteiro nem de outros componentes, funções ou defeitos sem relação comprovada com o serviço.</li>
+        <li><b>O que NÃO é coberto</b> (perde-se a garantia): quedas, impactos, pressão ou trincas; contato com líquido, umidade ou oxidação; mau uso; carregadores, cabos ou acessórios inadequados e picos de energia; abertura, reparo ou tentativa de reparo por terceiros; rompimento ou remoção de lacre/selo; desgaste natural (como a bateria); danos estéticos posteriores à entrega; e problemas de software, aplicativos, atualizações, desbloqueios ou vírus.</li>
+        <li><b>Itens não funcionais na entrada.</b> Funções ou componentes registrados como com falha ou não testados no recebimento do aparelho, ou fora do serviço contratado, não são cobertos.</li>
+        <li><b>Como acionar.</b> Apresente o aparelho e este termo (ou o número da OS) em ${loja}${BUSINESS_HOURS?`, no horário de atendimento (${esc(BUSINESS_HOURS)})`:''}. A cobertura é definida por avaliação técnica da loja. Sendo defeito coberto, o serviço é corrigido ou a peça é substituída sem custo. Não sendo coberto, o cliente recebe novo orçamento e nada é feito sem a sua autorização.</li>
+        <li><b>Prazo.</b> O reparo feito em garantia não renova nem prorroga o prazo original, que segue contando da data de entrega.</li>
+        <li><b>Dados.</b> O cliente declara que fez, ou foi avisado para fazer, cópia de segurança do aparelho. A loja não se responsabiliza por perda de dados, arquivos, fotos, contas e senhas, e usa os dados do cliente apenas para esta OS, a garantia e o contato (LGPD).</li>
+        <li><b>Retirada.</b> O aparelho pronto deve ser retirado em até 90 dias após o aviso de conclusão. Depois desse prazo, é considerado abandonado (Código Civil, art. 1.275, III), e a loja poderá dar a destinação permitida em lei para ressarcir os custos do serviço e da guarda.</li>
+        <li><b>Direitos do consumidor.</b> Este termo complementa a garantia legal do Código de Defesa do Consumidor (Lei 8.078/90) e não limita os direitos que ela assegura.</li>
+      </ol>
 
-      <div class="sign"><div>Assinatura do cliente</div><div>Assinatura do técnico</div></div>
+      <div class="wdecl">Declaro que recebi o aparelho acima, conferi o serviço e os testes feitos na entrega, e que li e concordo com este termo.</div>
+      <div class="wloc">${local?esc(local)+', ':''}${fmtDate(todayISO())}.</div>
+      <div class="wsign"><div>Assinatura do cliente</div><div>${esc(BUSINESS_DISPLAY_NAME || 'Assistência técnica')}</div></div>
     </body></html>`;
   printHtmlDocument(html, 'Não foi possível gerar o termo de garantia.');
 }

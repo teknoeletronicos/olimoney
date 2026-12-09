@@ -23,7 +23,7 @@ async function init(){
       document.getElementById('authEmail').value='';
       document.getElementById('authPassword').value='';
       profile = {};
-      BUSINESS_DISPLAY_NAME = BUSINESS_NAME = BUSINESS_ADDRESS = BUSINESS_PHONE = BUSINESS_HOURS = '';
+      BUSINESS_DISPLAY_NAME = BUSINESS_NAME = BUSINESS_ADDRESS = BUSINESS_PHONE = BUSINESS_HOURS = BUSINESS_LOGO = '';
       if(authMode!=='login') authMode = 'login';
       showAuthScreen();
     } else if(event==='SIGNED_IN' && !currentUser && session && !recoveryPending && cameFromEmailLink){

@@ -8,7 +8,8 @@ function productFromDb(r){
     codigoBarras:r.codigo_barras||'', precoCusto:Number(r.preco_custo||0), precoVenda:Number(r.preco_venda||0),
     estoque:Number(r.estoque||0), estoqueMinimo:Number(r.estoque_minimo||0), observacoes:r.observacoes||'',
     /* false = produto "sem controle de quantidade" (película, capinha...). Registros antigos sem a coluna contam como controlados. */
-    controlaEstoque: r.controla_estoque !== false};
+    controlaEstoque: r.controla_estoque !== false,
+    fotoUrl: r.foto_url||'', fotoPath: r.foto_path||''};
 }
 function productToDb(p){
   return {nome:p.nome, categoria:p.categoria, marca:p.marca, modelo:p.modelo, cor:p.cor,

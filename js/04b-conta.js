@@ -20,8 +20,14 @@ function renderAccount(){
   const ps = planSummary(), plan = ps.pill;
   document.getElementById('accountRoot').innerHTML = `
   <div class="acc-hero panel">
-    <div class="acc-avatar" aria-hidden="true">${esc(initialsOf(p.nome||p.empresa||u.email))}</div>
-    <div class="acc-hero-txt"><div class="acc-name">${esc(p.nome||'Sem nome')}</div><div class="subtle">${esc(u.email||'')}${p.empresa?' · '+esc(p.empresa):''}</div></div>
+    <div class="acc-avatar${p.logo?' has-img':''}" aria-hidden="true">${p.logo ? `<img src="${p.logo}" alt="">` : esc(initialsOf(p.nome||p.empresa||u.email))}</div>
+    <div class="acc-hero-txt"><div class="acc-name">${esc(p.nome||'Sem nome')}</div><div class="subtle">${esc(u.email||'')}${p.empresa?' · '+esc(p.empresa):''}</div>
+      <div class="acc-photo-btns" style="margin-top:8px;">
+        <button class="btn btn-sm" type="button" data-acc="logo-pick">${p.logo?'Trocar logo / foto':'Adicionar logo / foto'}</button>
+        ${p.logo?'<button class="btn btn-sm" type="button" data-acc="logo-remove">Remover</button>':''}
+        <input type="file" id="accLogoInput" accept="image/*" hidden>
+      </div>
+      <div class="subtle" style="font-size:12px;margin-top:4px;">Aparece no menu e nos documentos impressos (garantia, recibo, orçamento).</div></div>
     <div class="acc-hero-plan">${plan}</div>
   </div>
 
@@ -85,6 +91,44 @@ async function saveProfileFields(fields){
   Object.assign(profile, fields);
   applyProfileToApp();
 }
+
+/* reduz a imagem para um logo leve (cabe no perfil e imprime na hora) */
+function fileToLogoDataUrl(file){
+  return new Promise((resolve, reject)=>{
+    const rd = new FileReader();
+    rd.onerror = ()=> reject(new Error('Não consegui ler a imagem.'));
+    rd.onload = ()=>{
+      const img = new Image();
+      img.onerror = ()=> reject(new Error('Arquivo de imagem inválido.'));
+      img.onload = ()=>{
+        const draw = (max, type, q)=>{
+          const k = Math.min(1, max/Math.max(img.width, img.height));
+          const c = document.createElement('canvas'); c.width = Math.max(1,Math.round(img.width*k)); c.height = Math.max(1,Math.round(img.height*k));
+          const g = c.getContext('2d');
+          if(type==='image/jpeg'){ g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); }
+          g.drawImage(img,0,0,c.width,c.height);
+          return c.toDataURL(type, q);
+        };
+        let out = /png|webp|gif|svg/i.test(file.type) ? draw(360,'image/png') : draw(360,'image/jpeg',0.85);
+        if(out.length > 160000) out = draw(300,'image/jpeg',0.8);     // PNG pesado vira JPEG
+        if(out.length > 160000) out = draw(220,'image/jpeg',0.75);
+        resolve(out);
+      };
+      img.src = rd.result;
+    };
+    rd.readAsDataURL(file);
+  });
+}
+async function saveLogo(dataUrl){
+  try{ await saveProfileFields({logo: dataUrl}); showToast(dataUrl ? 'Logo atualizado.' : 'Logo removido.'); renderAccount(); }
+  catch(er){ showToast(/logo|schema cache|column/i.test(er.message||'') ? 'Falta uma coluna no Supabase: rode o migracoes.sql' : 'Erro ao salvar: ' + er.message); }
+}
+document.getElementById('accountRoot').addEventListener('change', async e=>{
+  if(e.target.id !== 'accLogoInput') return;
+  const f = e.target.files && e.target.files[0]; if(!f) return;
+  if(!f.type.startsWith('image/')){ showToast('Envie uma imagem (PNG ou JPG).'); return; }
+  try{ await saveLogo(await fileToLogoDataUrl(f)); }catch(er){ showToast(er.message); }
+});
 
 /* confere a senha atual SEM mexer na sessão (usa um cliente temporário) */
 async function verifyCurrentPassword(password){
@@ -203,6 +247,8 @@ document.getElementById('accountRoot').addEventListener('click', async e=>{
   const b = e.target.closest('[data-acc]'); if(!b) return;
   const act = b.dataset.acc, val = id => document.getElementById(id).value.trim();
   try{
+    if(act==='logo-pick'){ document.getElementById('accLogoInput').click(); return; }
+    if(act==='logo-remove'){ await saveLogo(null); return; }
     if(act==='save-person'){
       if(val('accNome').split(/\s+/).filter(Boolean).length<2){ showToast('Informe nome e sobrenome.'); return; }
       if(!validPhone(val('accTelefone'))){ showToast('Informe um WhatsApp com DDD.'); return; }

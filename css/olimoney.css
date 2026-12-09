@@ -906,6 +906,17 @@ button.dev-icon{border:0;cursor:pointer}
 .side-user:hover{color:#fff}
 .side-user span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .side-user svg{flex:0 0 14px}
+.side-avatar{width:22px;height:22px;border-radius:50%;object-fit:cover;background:#fff;flex:0 0 22px}
+.acc-avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover;background:#fff}
+.acc-avatar.has-img{background:#fff;border:1px solid var(--line,#ddd)}
+.acc-photo{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.acc-photo-btns{display:flex;gap:6px;flex-wrap:wrap}
+.prod-thumb{width:40px;height:40px;border-radius:8px;object-fit:cover;background:#eee;flex:0 0 40px;border:1px solid var(--line,#e2e2dc)}
+.prod-cell{display:flex;align-items:center;gap:10px}
+.prod-cell > div{min-width:0}
+.sc-photo{width:100%;height:120px;object-fit:cover;border-radius:10px;margin-bottom:8px;background:#f1f1ec}
+.photo-field{display:flex;align-items:center;gap:12px}
+.photo-field img,.photo-field .photo-ph{width:72px;height:72px;border-radius:10px;object-fit:cover;background:#f1f1ec;border:1px solid var(--line,#ddd);display:grid;place-items:center;color:#999;font-size:11px;text-align:center}
 
 .acc-hero{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:14px}
 .acc-avatar{width:56px;height:56px;border-radius:50%;background:var(--copper);color:#fff;display:grid;place-items:center;font-weight:800;font-size:20px;flex:0 0 56px}

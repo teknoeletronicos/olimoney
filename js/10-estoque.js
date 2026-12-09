@@ -91,12 +91,12 @@ function renderStock(){
     const marginPill = margin>=40 ? 'pill-teal' : margin>=20 ? 'pill-amber' : 'pill-red';
     const subParts = [p.marca, p.modelo].filter(Boolean).join(' · ');
     return `<tr>
-      <td>
+      <td><div class="prod-cell">${p.fotoUrl ? `<img class="prod-thumb" src="${esc(p.fotoUrl)}" alt="" loading="lazy">` : ''}<div>
         <div class="prod-name">${p.cor ? `<span class="color-dot" style="background:${esc(p.cor)}"></span>` : ''}${esc(p.nome)}
         ${p.observacoes ? `<svg title="${esc(p.observacoes)}" viewBox="0 0 24 24" fill="none" stroke="var(--copper-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="obs-ico"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>` : ''}</div>
         ${subParts ? `<div class="subtle">${esc(subParts)}</div>` : ''}
         ${p.codigoBarras ? `<div class="subtle">Cód. ${esc(p.codigoBarras)}</div>` : ''}
-      </td>
+      </div></div></td>
       <td>${p.categoria ? `<span class="pill pill-muted">${esc(p.categoria)}</span>` : '—'}</td>
       <td class="right num">${fmt(p.precoCusto)}</td>
       <td class="right num">${fmt(p.precoVenda)}</td>
@@ -120,6 +120,7 @@ function stockCardHtml(p){
   const subParts = [p.marca, p.modelo].filter(Boolean).join(' · ');
   const ico = (d)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   return `<article class="stock-card st-${st}">
+    ${p.fotoUrl ? `<img class="sc-photo" src="${esc(p.fotoUrl)}" alt="" loading="lazy">` : ''}
     <div class="sc-top">
       <span class="pill ${stPill}">${stText}</span>
       ${p.categoria ? `<span class="pill pill-muted">${esc(p.categoria)}</span>` : ''}
@@ -153,6 +154,8 @@ async function onStockAction(e){
       try{
         const {error} = await sb.from('products').delete().eq('id', id);
         if(error) throw error;
+        const gone = state.products.find(p=>p.id===id);
+        if(gone && gone.fotoPath){ try{ await sb.storage.from(MEDIA_BUCKET).remove([gone.fotoPath]); }catch(e){} }
         state.products = state.products.filter(p=>p.id!==id);
         renderStock(); renderDashboard(); showToast('Produto excluído');
       }catch(err){ showToast('Erro ao excluir: ' + err.message); }
@@ -185,6 +188,15 @@ function openProductModal(product){
       <div class="field"><label>Modelo</label><input id="f_modelo" value="${esc(product.modelo||'')}" placeholder="Ex: A2172"></div>
       <div class="field"><label>Cor</label><input id="f_cor" type="text" value="${esc(product.cor||'')}" placeholder="Ex: Preto ou #222"></div>
       <div class="field"><label>Código de barras (opcional)</label><div class="input-with-btn"><input id="f_barcode" value="${esc(product.codigoBarras||'')}" placeholder="Escaneie ou digite"><button type="button" class="btn btn-sm" data-scan="f_barcode">Câmera</button></div></div>
+      <div class="field full"><label>Foto do produto <span class="opt">(opcional)</span></label>
+        <div class="photo-field">
+          <div id="f_fotoPrev">${product.fotoUrl ? `<img src="${esc(product.fotoUrl)}" alt="">` : '<div class="photo-ph">Sem foto</div>'}</div>
+          <div class="acc-photo-btns">
+            <button type="button" class="btn btn-sm" id="f_fotoPick">${product.fotoUrl ? 'Trocar foto' : 'Tirar ou escolher foto'}</button>
+            <button type="button" class="btn btn-sm" id="f_fotoDel" ${product.fotoUrl ? '' : 'hidden'}>Remover</button>
+            <input type="file" id="f_fotoFile" accept="image/*" hidden>
+          </div>
+        </div></div>
       <div class="field"><label>Preço de custo (R$)</label><input id="f_pcusto" type="number" step="0.01" min="0" value="${product.precoCusto}"></div>
       <div class="field"><label>Preço de venda (R$)</label><input id="f_pvenda" type="number" step="0.01" min="0" value="${product.precoVenda}"></div>
       <div class="field full">
@@ -200,6 +212,20 @@ function openProductModal(product){
         <textarea id="f_obs" rows="3" placeholder="Ex: Aceito cartão de crédito em até 6x sem juros. No Pix/dinheiro, R$ 950. Recursos: 128GB, tela AMOLED...">${esc(product.observacoes||'')}</textarea>
       </div>
     </div>`;
+  /* foto do produto: só vai para o Storage ao clicar em Salvar. undefined = não mexeu; null = remover; Blob = nova foto */
+  let pendingFoto;
+  const prev = document.getElementById('f_fotoPrev'), delBtn = document.getElementById('f_fotoDel'), pickBtn = document.getElementById('f_fotoPick');
+  pickBtn.addEventListener('click', ()=> document.getElementById('f_fotoFile').click());
+  document.getElementById('f_fotoFile').addEventListener('change', async ev=>{
+    const f = ev.target.files && ev.target.files[0]; if(!f) return;
+    if(!f.type.startsWith('image/')){ showToast('Envie apenas fotos'); return; }
+    pendingFoto = await resizeImage(f, 900, 0.8);
+    prev.innerHTML = `<img src="${URL.createObjectURL(pendingFoto)}" alt="">`;
+    delBtn.hidden = false; pickBtn.textContent = 'Trocar foto';
+  });
+  delBtn.addEventListener('click', ()=>{
+    pendingFoto = null; prev.innerHTML = '<div class="photo-ph">Sem foto</div>'; delBtn.hidden = true; pickBtn.textContent = 'Tirar ou escolher foto';
+  });
   /* mostra/esconde os campos de quantidade conforme a caixa "Controlar quantidade" */
   const controlaEl = document.getElementById('f_controla');
   const syncStockFields = ()=> document.querySelectorAll('[data-stock-field]').forEach(el=> el.style.display = controlaEl.checked ? '' : 'none');
@@ -233,9 +259,30 @@ function openProductModal(product){
         const {error} = await sb.from('products').update(productToDb(product)).eq('id', product.id);
         if(error) throw error;
       }
+      if(pendingFoto !== undefined) await saveProductPhoto(product, pendingFoto);
     }catch(e){ showToast('Erro ao salvar: ' + e.message); return false; }
     renderStock(); renderDashboard();
     showToast(editing ? 'Produto atualizado' : 'Produto cadastrado');
     return true;
   });
+}
+
+/* envia (ou remove) a foto do produto; o arquivo antigo sai do Storage. Se o banco ainda não tem as colunas, o produto já foi salvo: só avisa. */
+async function saveProductPhoto(product, blob){
+  const oldPath = product.fotoPath || '';
+  let fields = {foto_url:null, foto_path:null}, newPath = '';
+  if(blob){
+    newPath = `${currentUser.id}/products/${product.id}/${Date.now()}.jpg`;
+    const {error:upErr} = await sb.storage.from(MEDIA_BUCKET).upload(newPath, blob, {contentType:'image/jpeg'});
+    if(upErr) throw upErr;
+    fields = {foto_url: sb.storage.from(MEDIA_BUCKET).getPublicUrl(newPath).data.publicUrl, foto_path:newPath};
+  }
+  const {error} = await sb.from('products').update(fields).eq('id', product.id);
+  if(error){
+    if(newPath){ try{ await sb.storage.from(MEDIA_BUCKET).remove([newPath]); }catch(e){} }
+    showToast(/foto_|schema cache|column/i.test(error.message||'') ? 'Produto salvo, mas falta uma coluna no Supabase para a foto: rode o migracoes.sql' : 'Produto salvo, mas a foto falhou: ' + error.message);
+    return;
+  }
+  product.fotoUrl = fields.foto_url || ''; product.fotoPath = fields.foto_path || '';
+  if(oldPath && oldPath !== newPath){ try{ await sb.storage.from(MEDIA_BUCKET).remove([oldPath]); }catch(e){} }
 }

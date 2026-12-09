@@ -55,6 +55,10 @@ function applyProfileToApp(){
   BUSINESS_ADDRESS = [p.endereco, [p.cidade, p.uf].filter(Boolean).join('/')].filter(Boolean).join(' - ');
   BUSINESS_PHONE = p.telefone_loja || p.telefone || '';
   BUSINESS_HOURS = p.horario || '';
+  BUSINESS_LOGO = p.logo || '';
+  const sImg = document.getElementById('sideUserImg'), sIco = document.getElementById('sideUserIco');
+  if(sImg){ sImg.hidden = !p.logo; if(p.logo) sImg.src = p.logo; }
+  if(sIco) sIco.style.display = p.logo ? 'none' : '';
   if(typeof setAutoLogoutMinutes === 'function') setAutoLogoutMinutes(p.auto_logout_min || 0);
 }
 
