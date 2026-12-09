@@ -8,6 +8,9 @@ const SUPABASE_KEY = "sb_publishable_YVEp24EbGyRPoihYwbmxAA_ud0qJmwa";
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const TRIAL_DAYS = 7;
+/* Nome da função de pagamento no endereço do Supabase (Edge Functions > coluna URL, o final depois de /v1/) */
+const FUNCAO_PAGAMENTO = 'hyper-function';
+
 /* Preços mostrados na escolha de plano. Quem cobra de verdade é o servidor (banco/funcoes/pagamentos/index.ts):
    mantenha estes valores IGUAIS aos de lá e aos de js/landing.js. */
 const PLANOS_PRECOS = {

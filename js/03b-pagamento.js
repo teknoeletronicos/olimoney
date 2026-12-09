@@ -54,7 +54,7 @@ function mountPlanPicker(el){
 }
 
 async function startCheckout(){
-  const {data, error} = await sb.functions.invoke('pagamentos', {body: {acao:'checkout', plano:planPick.plano, ciclo:planPick.ciclo, modo:planPick.modo}});
+  const {data, error} = await sb.functions.invoke(FUNCAO_PAGAMENTO, {body: {acao:'checkout', plano:planPick.plano, ciclo:planPick.ciclo, modo:planPick.modo}});
   if(error || !data || !data.url){
     let msg = 'Não foi possível abrir o pagamento agora. Tente de novo em instantes.';
     try{ if(error && error.context && error.context.json){ const j = await error.context.json(); if(j && j.erro) msg = j.erro; } }catch(e){}
@@ -102,7 +102,7 @@ function cancelSubscriptionFlow(){
   document.getElementById('modalBody').innerHTML = `<p style="margin:0 0 10px;">A cobrança no cartão para de renovar. Você continua usando o OliMoney até <b>${license.planoAte?fmtDate(license.planoAte):'o fim do período pago'}</b>.</p><div class="auth-error" id="payErr" role="alert" style="display:none;"></div>`;
   document.getElementById('modalSave').textContent = 'Cancelar assinatura';
   openModal(async ()=>{
-    const {data, error} = await sb.functions.invoke('pagamentos', {body:{acao:'cancelar'}});
+    const {data, error} = await sb.functions.invoke(FUNCAO_PAGAMENTO, {body:{acao:'cancelar'}});
     if(error || (data && data.erro)){ const el = document.getElementById('payErr'); el.textContent = (data && data.erro) || 'Não foi possível cancelar agora. Tente de novo.'; el.style.display='block'; return false; }
     await loadProfile(); applyLicenseGate(); if(document.getElementById('view-account').classList.contains('active')) renderAccount();
     showToast('Assinatura cancelada. O acesso continua até o fim do período pago.');

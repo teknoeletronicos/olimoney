@@ -15,7 +15,8 @@ a tabela `pagamentos` e trava o navegador para o cliente não conseguir se dar a
    (tipo: pagamentos online; produtos: Checkout Pro e Assinaturas).
 2. Em **Credenciais de produção**, copie o **Access Token** (começa com `APP_USR-`).
 3. Em **Webhooks** > **Configurar notificações** > URL de produção:
-   `https://vaxbrfwdyxdacjosjear.supabase.co/functions/v1/pagamentos`
+   o endereço **exato** da função: Supabase > Edge Functions > coluna **URL** (clique em copiar). Pode terminar em outro
+   nome (ex.: `hyper-function`), porque o Supabase cria o endereço sozinho.
    Marque os eventos: **Pagamentos** e **Planos e assinaturas** (assinatura, pagamento recorrente).
 4. Salve e copie a **assinatura secreta** que o Mercado Pago mostrar.
 
@@ -31,6 +32,9 @@ a tabela `pagamentos` e trava o navegador para o cliente não conseguir se dar a
 | `MP_ACCESS_TOKEN` | o Access Token do passo 2.2 |
 | `MP_WEBHOOK_SECRET` | a assinatura secreta do passo 2.4 |
 | `SITE_URL` | `https://olimoney.vercel.app` (sem barra no final) |
+
+**Importante:** o final do endereço (depois de `/v1/`) precisa ser igual à constante `FUNCAO_PAGAMENTO` em
+`js/01-config-estado-utils.js`. Se for diferente de `hyper-function`, troque lá.
 
 ## 4. Testar antes de divulgar
 - Faça uma compra de verdade do plano mais barato com outra conta (ou com cartão seu), confira que a conta passou a

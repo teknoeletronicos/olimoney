@@ -61,6 +61,7 @@ export function makeHandler(d) {   // d = { env, fetch, now, db, getUser }  (inj
     if (!user) return json({ erro: 'Entre na sua conta para continuar.' }, 401);
     const body = await req.json().catch(() => ({}));
     const site = String(d.env('SITE_URL') || '').replace(/\/+$/, '');
+    const slug = new URL(req.url).pathname.split('/').filter(Boolean).pop() || 'pagamentos';   // nome real da função no endereço
 
     if (body.acao === 'checkout') {
       const { plano, ciclo, modo } = body;
@@ -79,7 +80,7 @@ export function makeHandler(d) {   // d = { env, fetch, now, db, getUser }  (inj
         items: [{ title: nome, quantity: 1, unit_price: preco, currency_id: 'BRL' }],
         external_reference: `avulso|${user.id}|${plano}|${ciclo}`, payer: { email: user.email },
         back_urls: { success: `${site}/olimoney.html?assinatura=ok`, failure: `${site}/olimoney.html?assinatura=erro`, pending: `${site}/olimoney.html?assinatura=pendente` },
-        auto_return: 'approved', notification_url: `${d.env('SUPABASE_URL')}/functions/v1/pagamentos`, statement_descriptor: 'OLIMONEY',
+        auto_return: 'approved', notification_url: `${d.env('SUPABASE_URL')}/functions/v1/${slug}`, statement_descriptor: 'OLIMONEY',
       }) });
       return json({ url: r.init_point });
     }
