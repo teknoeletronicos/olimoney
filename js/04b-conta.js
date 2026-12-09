@@ -17,10 +17,7 @@ const SEGMENTS = ['Assistência técnica','Loja de celulares e acessórios','Rev
 function renderAccount(){
   const p = profile || {}, u = currentUser || {};
   const segs = String(p.segmento||'').split(',').map(s=>s.trim()).filter(Boolean);
-  const dl = daysLeft();
-  const plan = license.licensed ? '<span class="pill pill-teal">Plano completo ativo</span>'
-    : dl>0 ? `<span class="pill pill-amber">Teste grátis: ${dl===1?'1 dia restante':dl+' dias restantes'}</span>`
-    : '<span class="pill pill-red">Teste grátis encerrado</span>';
+  const ps = planSummary(), plan = ps.pill;
   document.getElementById('accountRoot').innerHTML = `
   <div class="acc-hero panel">
     <div class="acc-avatar" aria-hidden="true">${esc(initialsOf(p.nome||p.empresa||u.email))}</div>
@@ -65,9 +62,10 @@ function renderAccount(){
   </div>
 
   <div class="panel acc-sec">
-    <div class="acc-h">Plano</div>
-    <div class="acc-row"><div><b>${license.licensed?'Plano completo ativo':'Período de teste'}</b><div class="subtle">${license.licensed?('Licença ativada'+(license.email?' para '+esc(license.email):'')+'.'):(dl>0?`Restam ${dl} dia(s) de teste grátis.`:'Seu teste grátis terminou.')}</div></div>
-      ${license.licensed?'':'<button class="btn btn-sm btn-primary" data-acc="activate">Ativar plano</button>'}</div>
+    <div class="acc-h">Plano e pagamento</div>
+    <div class="acc-row"><div><b>${esc(ps.title)}</b><div class="subtle">${esc(ps.text)}</div></div>
+      <button class="btn btn-sm btn-primary" data-acc="plans">${ps.active?'Renovar ou mudar de plano':'Escolher plano'}</button></div>
+    ${license.assinaturaStatus==='authorized' ? '<div class="acc-row"><div><b>Assinatura no cartão</b><div class="subtle">A cobrança renova sozinha. Você pode cancelar quando quiser.</div></div><button class="btn btn-sm btn-danger" data-acc="cancel-sub">Cancelar assinatura</button></div>' : ''}
   </div>
 
   <div class="panel acc-sec acc-danger">
@@ -226,7 +224,8 @@ document.getElementById('accountRoot').addEventListener('click', async e=>{
     else if(act==='signout-all'){
       accModal('Sair de todos os aparelhos', '<p style="margin:0;">Você será desconectado aqui e em todos os outros aparelhos. Será preciso entrar de novo.</p>', 'Sair de todos', async ()=>{ await sb.auth.signOut({scope:'global'}); });
     }
-    else if(act==='activate') document.getElementById('paywallOverlay').classList.add('open');
+    else if(act==='plans') openPlansModal();
+    else if(act==='cancel-sub') cancelSubscriptionFlow();
     else if(act==='backup') openBackupModal();
     else if(act==='delete') deleteAccountFlow();
   }catch(er){ showToast('Erro: ' + translateAuthError(er.message)); }

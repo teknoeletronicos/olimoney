@@ -151,18 +151,6 @@ do $$ begin
   end if;
 end $$;
 
--- O usuário não consegue "zerar" o teste grátis: trial_start só muda pelo SQL Editor / painel do Supabase
-create or replace function public.profiles_protect() returns trigger language plpgsql as $$
-begin
-  if tg_op = 'UPDATE' and auth.uid() is not null and new.trial_start is distinct from old.trial_start then
-    new.trial_start := old.trial_start;
-  end if;
-  return new;
-end $$;
-drop trigger if exists profiles_protect_trg on public.profiles;
-create trigger profiles_protect_trg before update on public.profiles
-  for each row execute function public.profiles_protect();
-
 -- Excluir a própria conta e todos os dados (botão "Excluir minha conta")
 create or replace function public.delete_my_account() returns void
 language plpgsql security definer set search_path = public, auth as $$
@@ -181,3 +169,51 @@ begin
 end $$;
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- =====================================================================
+-- Pagamento (Mercado Pago): plano, assinatura e histórico de pagamentos
+-- =====================================================================
+alter table public.profiles add column if not exists plano             text;         -- essencial | profissional
+alter table public.profiles add column if not exists ciclo             text;         -- mensal | anual
+alter table public.profiles add column if not exists plano_ate         date;         -- acesso liberado até esta data (vazio = sem prazo)
+alter table public.profiles add column if not exists assinatura_id     text;         -- id da assinatura recorrente no Mercado Pago
+alter table public.profiles add column if not exists assinatura_status text;         -- pending | authorized | paused | cancelled
+
+create table if not exists public.pagamentos (
+  id         text primary key,                                   -- id do pagamento no Mercado Pago (evita contar duas vezes)
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  criado_em  timestamptz not null default now(),
+  plano      text, ciclo text, valor numeric(12,2), metodo text
+);
+alter table public.pagamentos enable row level security;
+do $$ begin
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='pagamentos' and policyname='pagamentos_select_own') then
+    create policy pagamentos_select_own on public.pagamentos for select using (auth.uid() = user_id);
+  end if;
+end $$;
+
+-- Só o servidor (função "pagamentos" / SQL Editor) altera plano, licença e teste grátis.
+-- O navegador do cliente não consegue se dar acesso nem zerar o teste.
+create or replace function public.profiles_protect() returns trigger language plpgsql as $$
+begin
+  if auth.uid() is not null then
+    if tg_op = 'INSERT' then
+      new.licensed := false; new.license_email := null; new.plano := null; new.ciclo := null;
+      new.plano_ate := null; new.assinatura_id := null; new.assinatura_status := null;
+      new.trial_start := (now() at time zone 'America/Belem')::date;
+    else
+      new.trial_start        := old.trial_start;
+      new.licensed           := old.licensed;
+      new.license_email      := old.license_email;
+      new.plano              := old.plano;
+      new.ciclo              := old.ciclo;
+      new.plano_ate          := old.plano_ate;
+      new.assinatura_id      := old.assinatura_id;
+      new.assinatura_status  := old.assinatura_status;
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists profiles_protect_trg on public.profiles;
+create trigger profiles_protect_trg before insert or update on public.profiles
+  for each row execute function public.profiles_protect();

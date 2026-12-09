@@ -7,6 +7,7 @@
 document.getElementById('btnQuote').addEventListener('click', ()=>openQuoteModal());
 
 function openQuoteModal(prefill){
+  if(!requirePro('O orçamento para o cliente')) return;
   const q = Object.assign({cliente:'', telefone:'', marca:'', aparelho:'', validadeDias:3, prazo:'', obs:'', itens:[{desc:'', valor:''}]}, prefill||{});
   document.querySelector('#modalBackdrop .modal').classList.add('modal-wide');
   document.getElementById('modalTitle').textContent = 'Orçamento para o cliente';

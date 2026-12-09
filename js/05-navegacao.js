@@ -19,6 +19,8 @@ const titles = {
 };
 
 function setView(v){
+  if(v==='devices' && !requirePro('A revenda de celulares')) return;
+  if(v==='reports' && !requirePro('Os relatórios de lucro')) return;
   views.forEach(id=>{
     document.getElementById('view-'+id).classList.toggle('active', id===v);
   });

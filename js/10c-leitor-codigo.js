@@ -49,6 +49,7 @@ async function makeBarcodeDecoder(){
 }
 
 async function openBarcodeScanner(onCode){
+  if(!requirePro('A leitura de código de barras pela câmera')) return;
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
     showToast('Este navegador não abre a câmera. Use o Chrome ou o Safari atualizado, ou digite o código.');
     return;

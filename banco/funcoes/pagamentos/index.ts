@@ -1,0 +1,183 @@
+// =====================================================================
+// OliMoney — função "pagamentos" (Supabase Edge Function)
+// Faz 3 coisas com o Mercado Pago:
+//   1) checkout : cria o link de pagamento (assinatura no cartão OU pagamento avulso Pix/boleto/cartão)
+//   2) cancelar : cancela a assinatura recorrente
+//   3) webhook  : o Mercado Pago avisa que pagou -> libera o plano na conta do cliente
+// Os PREÇOS ficam aqui no servidor (o navegador não decide quanto cobrar).
+// Segredos (Supabase > Edge Functions > Secrets): MP_ACCESS_TOKEN, MP_WEBHOOK_SECRET, SITE_URL
+// Passo a passo completo: banco/funcoes/pagamentos/LEIA-ME.md
+// =====================================================================
+
+// ---- preços: mantenha igual a js/01-config-estado-utils.js (PLANOS_PRECOS) e js/landing.js (PLANOS) ----
+const PRECOS = {
+  essencial:    { mensal: 29.90, anual: 299.00 },
+  profissional: { mensal: 39.99, anual: 399.90 },
+};
+const NOMES = { essencial: 'Essencial', profissional: 'Profissional' };
+const DIAS_CARENCIA = 3;   // tolerância depois do vencimento, antes de bloquear
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+async function hmacHex(secret, msg) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(msg)));
+}
+function timingEq(a, b) {
+  if (a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const maxDate = (a, b) => (!a ? b : !b ? a : (a > b ? a : b));
+function parseRef(ref) {   // "assin|<uuid>|<plano>|<ciclo>" ou "avulso|<uuid>|<plano>|<ciclo>"
+  const [tipo, uid, plano, ciclo] = String(ref || '').split('|');
+  if (!['assin', 'avulso'].includes(tipo) || !UUID.test(uid || '') || !PRECOS[plano] || !PRECOS[plano][ciclo]) return null;
+  return { tipo, uid, plano, ciclo };
+}
+
+export function makeHandler(d) {   // d = { env, fetch, now, db, getUser }  (injetado: facilita o teste)
+  const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, 'Content-Type': 'application/json' } });
+  const hoje = () => d.now().toISOString().slice(0, 10);
+  async function mp(path, opt = {}) {
+    const r = await d.fetch('https://api.mercadopago.com' + path, {
+      ...opt, headers: { Authorization: 'Bearer ' + d.env('MP_ACCESS_TOKEN'), 'Content-Type': 'application/json', ...(opt.headers || {}) },
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error('Mercado Pago ' + r.status + ': ' + JSON.stringify(j).slice(0, 300));
+    return j;
+  }
+
+  /* ---------- chamadas do app (usuário logado) ---------- */
+  async function acao(req) {
+    const jwt = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+    const user = jwt ? await d.getUser(jwt) : null;
+    if (!user) return json({ erro: 'Entre na sua conta para continuar.' }, 401);
+    const body = await req.json().catch(() => ({}));
+    const site = String(d.env('SITE_URL') || '').replace(/\/+$/, '');
+
+    if (body.acao === 'checkout') {
+      const { plano, ciclo, modo } = body;
+      if (!PRECOS[plano] || !PRECOS[plano][ciclo] || !['assinatura', 'avulso'].includes(modo)) return json({ erro: 'Plano inválido.' }, 400);
+      if (!site) return json({ erro: 'SITE_URL não configurado no servidor.' }, 500);
+      const preco = PRECOS[plano][ciclo], nome = `OliMoney ${NOMES[plano]} (${ciclo === 'anual' ? 'anual' : 'mensal'})`;
+      if (modo === 'assinatura') {
+        const r = await mp('/preapproval', { method: 'POST', body: JSON.stringify({
+          reason: nome, external_reference: `assin|${user.id}|${plano}|${ciclo}`, payer_email: user.email,
+          auto_recurring: { frequency: ciclo === 'anual' ? 12 : 1, frequency_type: 'months', transaction_amount: preco, currency_id: 'BRL' },
+          back_url: `${site}/olimoney.html?assinatura=ok`, status: 'pending',
+        }) });
+        return json({ url: r.init_point });
+      }
+      const r = await mp('/checkout/preferences', { method: 'POST', body: JSON.stringify({
+        items: [{ title: nome, quantity: 1, unit_price: preco, currency_id: 'BRL' }],
+        external_reference: `avulso|${user.id}|${plano}|${ciclo}`, payer: { email: user.email },
+        back_urls: { success: `${site}/olimoney.html?assinatura=ok`, failure: `${site}/olimoney.html?assinatura=erro`, pending: `${site}/olimoney.html?assinatura=pendente` },
+        auto_return: 'approved', notification_url: `${d.env('SUPABASE_URL')}/functions/v1/pagamentos`, statement_descriptor: 'OLIMONEY',
+      }) });
+      return json({ url: r.init_point });
+    }
+
+    if (body.acao === 'cancelar') {
+      const prof = await d.db.getProfile(user.id);
+      if (!prof || !prof.assinatura_id) return json({ erro: 'Você não tem assinatura recorrente ativa.' }, 400);
+      await mp('/preapproval/' + prof.assinatura_id, { method: 'PUT', body: JSON.stringify({ status: 'cancelled' }) });
+      await d.db.updateProfile(user.id, { assinatura_status: 'cancelled' });   // o acesso continua até plano_ate
+      return json({ ok: true });
+    }
+    return json({ erro: 'Ação desconhecida.' }, 400);
+  }
+
+  /* ---------- avisos do Mercado Pago ---------- */
+  async function aplicarAssinatura(pre) {
+    const ref = parseRef(pre.external_reference);
+    if (!ref || ref.tipo !== 'assin') return 'ignorado';
+    const prof = await d.db.getProfile(ref.uid);
+    if (!prof) return 'sem perfil';
+    /* aviso de uma assinatura antiga não pode apagar a assinatura nova que está ativa */
+    if (prof.assinatura_id && prof.assinatura_id !== pre.id && prof.assinatura_status === 'authorized' && pre.status !== 'authorized') return 'assinatura antiga';
+    const f = { assinatura_id: pre.id, assinatura_status: pre.status, plano: ref.plano, ciclo: ref.ciclo };
+    if (pre.status === 'authorized') {
+      const prox = String(pre.next_payment_date || '').slice(0, 10);
+      const novo = addDays(prox || addDays(hoje(), ref.ciclo === 'anual' ? 365 : 30), DIAS_CARENCIA);
+      f.licensed = true;
+      f.plano_ate = maxDate(prof.plano_ate, novo);
+    }
+    await d.db.updateProfile(ref.uid, f);
+    return 'assinatura ' + pre.status;
+  }
+  async function aplicarPagamentoAvulso(pay) {
+    const ref = parseRef(pay.external_reference);
+    if (!ref || ref.tipo !== 'avulso') return 'ignorado';
+    if (pay.status !== 'approved') return 'pagamento ' + pay.status;
+    const preco = PRECOS[ref.plano][ref.ciclo];
+    if (Number(pay.transaction_amount) + 0.005 < preco) return 'valor menor que o plano';
+    const prof = await d.db.getProfile(ref.uid);
+    if (!prof) return 'sem perfil';
+    const novo = await d.db.claimPayment({ id: String(pay.id), user_id: ref.uid, plano: ref.plano, ciclo: ref.ciclo, valor: Number(pay.transaction_amount), metodo: pay.payment_type_id || null });
+    if (!novo) return 'já processado';
+    try {
+      const inicio = maxDate(prof.plano_ate, hoje());
+      await d.db.updateProfile(ref.uid, { licensed: true, plano: ref.plano, ciclo: ref.ciclo, plano_ate: addDays(inicio, ref.ciclo === 'anual' ? 365 : 30) });
+    } catch (e) { await d.db.unclaimPayment(String(pay.id)); throw e; }
+    return 'pagamento aprovado';
+  }
+
+  async function webhook(req, url) {
+    const secret = d.env('MP_WEBHOOK_SECRET');
+    if (!secret) return json({ erro: 'MP_WEBHOOK_SECRET não configurado.' }, 500);
+    const parts = Object.fromEntries((req.headers.get('x-signature') || '').split(',').map((p) => { const i = p.indexOf('='); return [p.slice(0, i).trim(), p.slice(i + 1).trim()]; }));
+    const qid = url.searchParams.get('data.id') || '';
+    const reqId = req.headers.get('x-request-id') || '';
+    let manifest = '';
+    if (qid) manifest += `id:${/^[a-z0-9]+$/i.test(qid) ? qid.toLowerCase() : qid};`;
+    if (reqId) manifest += `request-id:${reqId};`;
+    manifest += `ts:${parts.ts};`;
+    if (!parts.ts || !parts.v1 || !timingEq(await hmacHex(secret, manifest), parts.v1)) return json({ erro: 'assinatura inválida' }, 401);
+
+    const body = await req.json().catch(() => ({}));
+    const tipo = body.type || url.searchParams.get('type') || url.searchParams.get('topic');
+    const id = qid || (body.data && body.data.id);
+    if (!id) return json({ ok: true, ignorado: 'sem id' });
+    let r = 'ignorado';
+    if (tipo === 'subscription_preapproval') r = await aplicarAssinatura(await mp('/preapproval/' + id));
+    else if (tipo === 'subscription_authorized_payment') {
+      const ap = await mp('/authorized_payments/' + id);
+      if (ap.preapproval_id) r = await aplicarAssinatura(await mp('/preapproval/' + ap.preapproval_id));
+    } else if (tipo === 'payment') r = await aplicarPagamentoAvulso(await mp('/v1/payments/' + id));
+    return json({ ok: true, resultado: r });
+  }
+
+  return async (req) => {
+    if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+    try {
+      if (req.headers.get('x-signature')) return await webhook(req, new URL(req.url));
+      return await acao(req);
+    } catch (e) {
+      console.error(e);
+      return json({ erro: String((e && e.message) || e) }, 500);   // 5xx faz o Mercado Pago tentar de novo
+    }
+  };
+}
+
+// ---- inicialização no Supabase (não roda nos testes) ----
+if (typeof Deno !== 'undefined' && Deno.serve) {
+  const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
+  const admin = createClient(Deno.env.get('SUPABASE_URL'), Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
+  Deno.serve(makeHandler({
+    env: (k) => Deno.env.get(k), fetch: (...a) => fetch(...a), now: () => new Date(),
+    getUser: async (jwt) => { const { data, error } = await admin.auth.getUser(jwt); return error ? null : data.user; },
+    db: {
+      getProfile: async (uid) => (await admin.from('profiles').select('*').eq('id', uid).maybeSingle()).data,
+      updateProfile: async (uid, f) => { const { error } = await admin.from('profiles').update(f).eq('id', uid); if (error) throw error; },
+      claimPayment: async (row) => { const { error } = await admin.from('pagamentos').insert(row); if (!error) return true; if (error.code === '23505') return false; throw error; },
+      unclaimPayment: async (id) => { await admin.from('pagamentos').delete().eq('id', id); },
+    },
+  }));
+}

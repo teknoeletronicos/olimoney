@@ -48,6 +48,7 @@ function sheetXml(name, headers, rows){
   return `<Worksheet ss:Name="${xmlEsc(name)}"><Table><Row>${headers.map(h=>`<Cell ss:StyleID="h"><Data ss:Type="String">${xmlEsc(h)}</Data></Cell>`).join('')}</Row>${rows.map(r=>`<Row>${r.map(cell).join('')}</Row>`).join('')}</Table></Worksheet>`;
 }
 function backupExcel(){
+  if(!requirePro('O backup em planilha Excel')) return;
   const d = x => x ? fmtDate(x) : '';
   const sheets = [
     sheetXml('Ordens de servico', ['OS','Cliente','Telefone','Marca','Aparelho','Defeito','Situacao','Entrada','Valor','Custo pecas','Pago','Data pagamento','Forma pagamento','Garantia ate'],

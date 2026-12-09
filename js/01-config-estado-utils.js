@@ -8,8 +8,12 @@ const SUPABASE_KEY = "sb_publishable_YVEp24EbGyRPoihYwbmxAA_ud0qJmwa";
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const TRIAL_DAYS = 7;
-const PAYMENT_LINK_URL = ""; // COLE AQUI o link de pagamento (Stripe/Mercado Pago) quando tiver
-const LICENSE_SECRET = "olimoney-2026-troque-este-segredo";
+/* Preços mostrados na escolha de plano. Quem cobra de verdade é o servidor (banco/funcoes/pagamentos/index.ts):
+   mantenha estes valores IGUAIS aos de lá e aos de js/landing.js. */
+const PLANOS_PRECOS = {
+  essencial:    { nome: 'Essencial',    mensal: 29.90, anual: 299.00 },
+  profissional: { nome: 'Profissional', mensal: 39.99, anual: 399.90 }
+};
 /* Dados do negócio: vêm do perfil de cada usuário (aba "Minha conta") e aparecem nos documentos impressos e mensagens de WhatsApp. */
 let BUSINESS_NAME = "";           // em maiúsculas, para mensagens
 let BUSINESS_DISPLAY_NAME = "";   // nome nos documentos impressos
@@ -22,7 +26,7 @@ let BUSINESS_HOURS = "";          // horário de atendimento
 function emptyState(){ return { products: [], orders: [], expenses: [], sales: [], saleItems: [], orderMedia: [], suppliers: [], supplierParts: [], devices: [], deviceMedia: [] }; }
 let state = emptyState();
 let currentUser = null;
-let license = { trialStart: null, licensed: false, email: '' };
+let license = { trialStart: null, licensed: false, email: '', plano: null, ciclo: null, planoAte: null, assinaturaStatus: null };
 
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 function pad2(n){ return String(n).padStart(2,'0'); }

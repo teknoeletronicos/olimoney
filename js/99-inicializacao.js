@@ -19,7 +19,7 @@ async function init(){
     if(event==='SIGNED_OUT'){
       currentUser = null;
       state = emptyState();   // limpa TODOS os dados ao sair (inclui fornecedores/peças)
-      license = { trialStart: null, licensed: false, email: '' };
+      license = { trialStart: null, licensed: false, email: '', plano: null, ciclo: null, planoAte: null, assinaturaStatus: null };
       document.getElementById('authEmail').value='';
       document.getElementById('authPassword').value='';
       profile = {};

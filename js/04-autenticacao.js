@@ -346,6 +346,7 @@ async function onAuthed(user){
   startInactivityWatch();
   setView('dashboard');
   if(typeof nudgeProfileCompletion === 'function') nudgeProfileCompletion();
+  if(typeof handlePaymentReturn === 'function') handlePaymentReturn();
 }
 
 /* ---------- sair por inatividade (configurado em Minha conta) ---------- */

@@ -1,6 +1,7 @@
 /* ============================================================
    LICENÇA / TESTE GRÁTIS
-   Teste de 7 dias, código de licença manual, paywall, banner e painel admin (?admin=1).
+   Teste de 7 dias, plano pago (liberado pelo servidor após o pagamento no Mercado Pago), paywall e banner.
+   A tela de escolha de plano e o pagamento ficam em 03b-pagamento.js.
    ============================================================ */
 "use strict";
 let profile = {};   // linha do usuário em public.profiles
@@ -23,6 +24,8 @@ async function loadProfile(){
     license.trialStart = data.trial_start;
     license.licensed = !!data.licensed;
     license.email = data.license_email || '';
+    license.plano = data.plano || null; license.ciclo = data.ciclo || null;
+    license.planoAte = data.plano_ate || null; license.assinaturaStatus = data.assinatura_status || null;
     applyProfileToApp();
   }catch(e){ showToast('Erro ao carregar perfil: ' + e.message); }
 }
@@ -47,24 +50,23 @@ function daysLeft(){
   return Math.max(0, TRIAL_DAYS - used);
 }
 
-function computeLicenseCode(email){
-  const base = (email||'').trim().toLowerCase() + '|' + LICENSE_SECRET;
-  let hash = 5381;
-  for(let i=0;i<base.length;i++){ hash = ((hash*33) ^ base.charCodeAt(i)) >>> 0; }
-  const h = hash.toString(36).toUpperCase().padStart(6,'0').slice(0,6);
-  return `OLI-${h.slice(0,3)}-${h.slice(3,6)}`;
-}
+/* plano pago vigente? (sem data = licença antiga, sem prazo) */
+function licenseActive(){ return !!license.licensed && (!license.planoAte || license.planoAte >= todayISO()); }
+function licenseExpired(){ return !!license.licensed && !licenseActive(); }
+function planName(){ return license.plano && PLANOS_PRECOS[license.plano] ? PLANOS_PRECOS[license.plano].nome : ''; }
+/* recursos do Profissional: liberados no teste, em licenças antigas e no plano Profissional; só o Essencial pago fica sem */
+function hasProFeatures(){ return !(licenseActive() && license.plano === 'essencial'); }
 
 function applyLicenseGate(){
   const banner = document.getElementById('trialBanner');
   const overlay = document.getElementById('paywallOverlay');
   const statusEl = document.getElementById('sideLicenseStatus');
-  if(license.licensed){
+  if(licenseActive()){
     banner.style.display='none'; overlay.classList.remove('open');
-    statusEl.textContent = 'Plano completo ativo';
+    statusEl.textContent = (planName() ? 'Plano ' + planName() : 'Plano completo') + ' ativo' + (license.planoAte ? ' até ' + fmtDate(license.planoAte) : '');
     return;
   }
-  const dl = daysLeft();
+  const dl = licenseExpired() ? 0 : daysLeft();
   if(dl>0){
     banner.style.display='flex';
     document.getElementById('trialBannerText').innerHTML = `Teste grátis: <b>${dl===1?'1 dia restante':dl+' dias restantes'}</b>`;
@@ -72,47 +74,11 @@ function applyLicenseGate(){
     statusEl.textContent = `Teste grátis — ${dl} dia(s) restante(s)`;
   } else {
     banner.style.display='none';
+    const expired = licenseExpired();
+    document.getElementById('paywallTitle').textContent = expired ? 'Seu plano venceu' : 'Seu teste grátis acabou';
+    document.getElementById('paywallText').textContent = expired ? 'Renove para continuar usando. Seus dados continuam salvos.' : 'Escolha um plano para continuar. Seus dados continuam salvos.';
+    if(!overlay.classList.contains('open')) mountPlanPicker(document.getElementById('paywallPicker'));
     overlay.classList.add('open');
-    statusEl.textContent = 'Teste grátis encerrado';
+    statusEl.textContent = expired ? 'Plano vencido' : 'Teste grátis encerrado';
   }
-}
-
-function openPaymentLink(){
-  if(!PAYMENT_LINK_URL){ showToast('Link de pagamento ainda não configurado.'); return; }
-  window.open(PAYMENT_LINK_URL, '_blank');
-}
-document.getElementById('trialBannerSubscribe').addEventListener('click', openPaymentLink);
-document.getElementById('paywallSubscribeBtn').addEventListener('click', openPaymentLink);
-
-async function activateLicense(email, code){
-  const expected = computeLicenseCode(email);
-  if(!email || !code || code.trim().toUpperCase() !== expected){
-    showToast('Código inválido para este e-mail'); return false;
-  }
-  try{
-    const {error} = await sb.from('profiles').update({licensed:true, license_email:email}).eq('id', currentUser.id);
-    if(error) throw error;
-    license.licensed = true; license.email = email;
-    applyLicenseGate();
-    showToast('Plano completo ativado! Obrigado 🎉');
-    return true;
-  }catch(e){ showToast('Erro ao ativar: ' + e.message); return false; }
-}
-document.getElementById('paywallActivateBtn').addEventListener('click', ()=>{
-  activateLicense(document.getElementById('paywallEmail').value.trim(), document.getElementById('paywallCode').value.trim());
-});
-document.getElementById('trialBannerActivate').addEventListener('click', ()=>{
-  document.getElementById('paywallOverlay').classList.add('open');
-});
-
-/* painel administrativo de geração de código: acesse com ?admin=1 na URL */
-if(new URLSearchParams(location.search).get('admin')==='1'){
-  document.getElementById('adminPanel').style.display='block';
-  document.getElementById('adminGenBtn').addEventListener('click', ()=>{
-    const email = document.getElementById('adminEmail').value.trim();
-    if(!email){ return; }
-    const out = document.getElementById('adminCodeOut');
-    out.style.display='block';
-    out.textContent = computeLicenseCode(email);
-  });
 }
