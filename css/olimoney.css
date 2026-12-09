@@ -844,3 +844,11 @@ button.dev-icon{border:0;cursor:pointer}
 .ch-empty{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:13px; pointer-events:none;}
 .legend-line{display:inline-block; width:14px; height:0; border-top:2.5px solid var(--copper); border-radius:2px; margin-right:6px; vertical-align:middle;}
 @media (max-width:560px){ .chart-summary{grid-template-columns:1fr 1fr;} .chart-summary .cs-item:first-child{grid-column:1/-1;} .cs-val{font-size:15px;} }
+
+
+.stock-cards{grid-template-columns:repeat(auto-fill,minmax(270px,1fr));}
+.sc-price{gap:12px;}
+.sc-val{font-size:18px;}
+.sc-cost{font-size:13px;}
+@media (max-width:560px){ .stock-cards{grid-template-columns:1fr 1fr;} .sc-val{font-size:17px;} }
+@media (max-width:380px){ .stock-cards{grid-template-columns:1fr;} }

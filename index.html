@@ -3,253 +3,245 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>OliMoney — Gestão financeira para assistências técnicas</title>
-<meta name="description" content="Controle faturamento, lucro, estoque e ordens de serviço da sua assistência técnica em um só lugar. Teste grátis por 7 dias.">
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Work+Sans:ital,wght@0,400;0,500;0,600;1,500&family=IBM+Plex+Mono:wght@500;600&display=swap');
-
-:root{
-  --bg:#EEF1EE; --surface:#FFFFFF; --surface-2:#F7F8F5;
-  --ink:#182420; --ink-soft:#4B5751; --muted:#818C84; --line:#DADFD8;
-  --copper:#C4622D; --copper-dark:#A34F22; --copper-tint:#F3E1D5;
-  --teal:#1F6F5C; --teal-tint:#DCEDE8; --amber:#C99A2E; --amber-tint:#F4EAD2;
-  --shadow:0 1px 2px rgba(24,36,32,.06), 0 6px 20px -8px rgba(24,36,32,.15);
-}
-*{box-sizing:border-box;}
-html{scroll-behavior:smooth;}
-body{margin:0; background:var(--bg); color:var(--ink); font-family:'Work Sans',sans-serif; font-size:15.5px; line-height:1.6; -webkit-font-smoothing:antialiased;}
-.display{font-family:'Barlow Condensed',sans-serif; letter-spacing:.01em;}
-a{color:inherit;}
-.wrap{max-width:1080px; margin:0 auto; padding:0 24px;}
-
-/* header */
-header{position:sticky; top:0; z-index:30; background:rgba(238,241,238,.9); backdrop-filter:blur(8px); border-bottom:1px solid var(--line);}
-.headbar{display:flex; align-items:center; justify-content:space-between; padding:14px 24px;}
-.brand{display:flex; align-items:center; gap:9px;}
-.brand-mark{width:32px;height:32px;border-radius:8px; background:linear-gradient(155deg,var(--copper),var(--copper-dark)); display:flex; align-items:center; justify-content:center; flex:0 0 32px;}
-.brand-mark svg{width:18px;height:18px;}
-.brand-name{font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:21px;}
-.brand-sub{font-size:10px; text-transform:uppercase; letter-spacing:.13em; color:var(--muted); margin-top:-3px;}
-.nav-links{display:flex; align-items:center; gap:26px; font-size:14px; font-weight:500;}
-.nav-links a.navitem{color:var(--ink-soft); text-decoration:none;}
-.nav-links a.navitem:hover{color:var(--ink);}
-@media (max-width:720px){ .nav-links .navitem{display:none;} }
-
-.btn{display:inline-flex; align-items:center; gap:8px; padding:11px 20px; border-radius:9px; border:1px solid var(--line); background:var(--surface); color:var(--ink); font-weight:600; font-size:14px; cursor:pointer; text-decoration:none; font-family:inherit;}
-.btn-primary{background:var(--copper); border-color:var(--copper-dark); color:#fff;}
-.btn-primary:hover{background:var(--copper-dark);}
-.btn-lg{padding:14px 26px; font-size:15px;}
-.btn-ghost{border-color:transparent; background:transparent;}
-
-/* hero */
-.hero{padding:64px 24px 40px 24px;}
-.hero-inner{max-width:1080px; margin:0 auto; display:grid; grid-template-columns:1.1fr .9fr; gap:44px; align-items:center;}
-.eyebrow{display:inline-flex; align-items:center; gap:7px; background:var(--copper-tint); color:var(--copper-dark); font-size:12px; font-weight:700; padding:6px 12px; border-radius:20px; text-transform:uppercase; letter-spacing:.06em; margin-bottom:18px;}
-.hero h1{font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:46px; line-height:1.08; margin:0 0 16px 0;}
-.hero h1 span{color:var(--copper);}
-.hero p{color:var(--ink-soft); font-size:16.5px; max-width:480px; margin-bottom:26px;}
-.hero-cta{display:flex; align-items:center; gap:14px; flex-wrap:wrap;}
-.hero-note{font-size:12.5px; color:var(--muted); margin-top:14px;}
-
-/* mock ticket visual */
-.mock-card{background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:0 20px 50px -18px rgba(24,36,32,.25); padding:20px; }
-.mock-kpis{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px;}
-.mock-kpi{border:1px solid var(--line); border-radius:9px; padding:11px 13px; background:var(--surface-2);}
-.mock-kpi .l{font-size:10px; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); font-weight:700;}
-.mock-kpi .v{font-family:'IBM Plex Mono',monospace; font-size:17px; font-weight:600; margin-top:4px;}
-.mock-ticket{display:flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-top:6px;}
-.mock-stub{flex:0 0 54px; background:var(--ink); color:#EDEFEB; display:flex; align-items:center; justify-content:center; font-family:'IBM Plex Mono',monospace; font-size:11px; writing-mode:vertical-rl; transform:rotate(180deg);}
-.mock-body{padding:10px 13px; flex:1;}
-.mock-body .t{font-weight:700; font-size:13.5px;}
-.mock-body .s{font-size:11.5px; color:var(--muted); margin-top:2px;}
-.mock-pill{display:inline-block; margin-top:7px; font-size:10px; font-weight:700; padding:3px 9px; border-radius:20px; background:var(--teal-tint); color:var(--teal); text-transform:uppercase; letter-spacing:.05em;}
-@media (max-width:860px){ .hero-inner{grid-template-columns:1fr;} .hero h1{font-size:36px;} }
-
-/* sections */
-section{padding:64px 24px;}
-.section-head{text-align:center; max-width:600px; margin:0 auto 40px auto;}
-.section-head .eyebrow{margin-bottom:12px;}
-.section-head h2{font-family:'Barlow Condensed',sans-serif; font-size:32px; font-weight:700; margin:0 0 10px 0;}
-.section-head p{color:var(--ink-soft); font-size:15px;}
-
-.features{display:grid; grid-template-columns:repeat(4,1fr); gap:16px; max-width:1080px; margin:0 auto;}
-.feature-card{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:22px 20px;}
-.feature-icon{width:38px;height:38px; border-radius:9px; background:var(--copper-tint); display:flex; align-items:center; justify-content:center; margin-bottom:14px;}
-.feature-icon svg{width:19px;height:19px; stroke:var(--copper-dark);}
-.feature-card h3{font-family:'Barlow Condensed',sans-serif; font-size:19px; font-weight:700; margin:0 0 6px 0;}
-.feature-card p{color:var(--ink-soft); font-size:13.5px; margin:0;}
-@media (max-width:860px){ .features{grid-template-columns:1fr 1fr;} }
-@media (max-width:560px){ .features{grid-template-columns:1fr;} }
-
-.steps{max-width:900px; margin:0 auto; display:grid; grid-template-columns:repeat(3,1fr); gap:26px;}
-.step{text-align:center;}
-.step-num{width:40px;height:40px; border-radius:50%; background:var(--ink); color:#fff; display:flex; align-items:center; justify-content:center; font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:18px; margin:0 auto 14px auto;}
-.step h3{font-family:'Barlow Condensed',sans-serif; font-size:18px; font-weight:700; margin:0 0 6px 0;}
-.step p{color:var(--ink-soft); font-size:13.5px; margin:0;}
-@media (max-width:720px){ .steps{grid-template-columns:1fr; gap:30px;} }
-
-.pricing-wrap{display:flex; justify-content:center;}
-.price-card{background:var(--ink); color:#EDEFEB; border-radius:16px; padding:38px 34px; max-width:420px; width:100%; text-align:center; box-shadow:var(--shadow);}
-.price-card .trial-tag{display:inline-block; background:rgba(196,98,45,.22); color:#F0B48A; font-size:11.5px; font-weight:700; padding:5px 12px; border-radius:20px; text-transform:uppercase; letter-spacing:.06em; margin-bottom:16px;}
-.price-num{font-family:'Barlow Condensed',sans-serif; font-size:52px; font-weight:700; margin:6px 0 0 0;}
-.price-num span{font-size:17px; font-weight:500; color:#9DA79F;}
-.price-sub{color:#9DA79F; font-size:13px; margin-bottom:22px;}
-.price-list{list-style:none; padding:0; margin:0 0 26px 0; text-align:left; display:inline-block;}
-.price-list li{display:flex; align-items:center; gap:9px; font-size:14px; margin-bottom:11px; color:#DDE3DA;}
-.price-list svg{width:16px;height:16px; stroke:var(--teal); flex:0 0 16px;}
-.price-card .btn-primary{width:100%; justify-content:center;}
-
-footer{border-top:1px solid var(--line); padding:28px 24px; text-align:center; color:var(--muted); font-size:12.5px;}
-footer a{text-decoration:underline; cursor:pointer;}
-</style>
+<title>OliMoney — Sistema para assistência técnica e revenda de celulares</title>
+<meta name="description" content="Ordens de serviço, estoque, celulares para revenda, caixa e lucro em um só sistema. Funciona no computador e no celular. Teste grátis por 7 dias.">
+<meta name="theme-color" content="#0D1B2A">
+<meta property="og:type" content="website">
+<meta property="og:title" content="OliMoney — Sua assistência técnica no controle, do balcão ao lucro">
+<meta property="og:description" content="Ordens de serviço, estoque, celulares para revenda e caixa em um só sistema. 7 dias grátis, sem cartão.">
+<meta property="og:image" content="https://olimoney.vercel.app/img/og.png">
+<meta property="og:locale" content="pt_BR">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/landing.css">
 </head>
 <body>
 
-<header>
-  <div class="headbar">
-    <div class="brand">
-      <div class="brand-mark">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-      </div>
-      <div>
-        <div class="brand-name">OliMoney</div>
-        <div class="brand-sub">Assistência Técnica</div>
-      </div>
-    </div>
-    <nav class="nav-links">
-      <a class="navitem" href="#recursos">Recursos</a>
-      <a class="navitem" href="#como-funciona">Como funciona</a>
-      <a class="navitem" href="#preco">Preço</a>
-      <a class="btn btn-ghost" href="olimoney.html">Entrar</a>
-      <a class="btn btn-primary" href="olimoney.html?signup=1">Teste grátis</a>
+<header class="site-header">
+  <div class="wrap headbar">
+    <a class="brand" href="#topo" aria-label="OliMoney">
+      <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
+      <span class="brand-name">OliMoney</span>
+    </a>
+    <nav class="nav" aria-label="Principal">
+      <a class="link" href="#recursos">Recursos</a>
+      <a class="link" href="#planos">Planos</a>
+      <a class="link" href="#duvidas">Dúvidas</a>
+      <a class="btn btn-onDark" href="olimoney.html">Entrar</a>
+      <a class="btn btn-primary" href="olimoney.html?signup=1">Testar grátis</a>
     </nav>
   </div>
 </header>
 
+<main id="topo">
+
 <section class="hero">
-  <div class="hero-inner">
+  <div class="wrap hero-grid">
     <div>
-      <div class="eyebrow">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-        7 dias de teste grátis
-      </div>
-      <h1>Controle o financeiro da sua <span>assistência técnica</span> sem planilha</h1>
-      <p>Faturamento, lucro, gastos, estoque, preços e ordens de serviço — tudo em um painel só, feito para o dia a dia de quem conserta celular, notebook e eletrônicos.</p>
+      <h1>Sua assistência técnica no controle, do balcão ao lucro</h1>
+      <p class="hero-lead">Ordens de serviço, estoque, celulares para revenda e caixa em um só sistema. Você vê quanto sobrou no fim do dia, no computador ou no celular.</p>
       <div class="hero-cta">
-        <a class="btn btn-primary btn-lg" href="olimoney.html?signup=1">
-          Começar teste grátis
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </a>
-        <a class="btn btn-lg" href="olimoney.html">Já tenho conta</a>
+        <a class="btn btn-primary btn-lg" href="olimoney.html?signup=1">Testar 7 dias grátis</a>
+        <a class="btn btn-onDark btn-lg" href="#planos">Ver planos</a>
       </div>
-      <div class="hero-note">Sem cartão de crédito para começar. Depois do teste, R$ 39,99/mês.</div>
+      <p class="hero-note">Sem cartão de crédito. Todos os recursos liberados durante o teste.</p>
     </div>
-    <div class="mock-card">
-      <div class="mock-kpis">
-        <div class="mock-kpi"><div class="l">Faturamento</div><div class="v" style="color:var(--teal)">R$ 4.280</div></div>
-        <div class="mock-kpi"><div class="l">Lucro líquido</div><div class="v">R$ 2.150</div></div>
-      </div>
-      <div class="mock-ticket">
-        <div class="mock-stub">#A29F1</div>
-        <div class="mock-body">
-          <div class="t">Marcos Andrade</div>
-          <div class="s">iPhone 12 — tela trincada</div>
-          <span class="mock-pill">Finalizada</span>
-        </div>
-      </div>
-      <div class="mock-ticket">
-        <div class="mock-stub">#B0C4E</div>
-        <div class="mock-body">
-          <div class="t">Loja Central</div>
-          <div class="s">Notebook Dell — não liga</div>
-          <span class="mock-pill" style="background:var(--amber-tint); color:#8A6A1B;">Em andamento</span>
-        </div>
-      </div>
+    <div class="hero-visual">
+      <div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></div><img src="img/painel.webp" width="1200" height="759" alt="Painel do OliMoney com faturamento, custos, gastos, lucro líquido e gráfico dos últimos meses"></div>
+      <div class="phone"><img src="img/os-cel.webp" width="460" height="944" alt="Lista de ordens de serviço no celular"></div>
     </div>
   </div>
 </section>
 
-<section id="recursos">
-  <div class="section-head">
-    <div class="eyebrow">Recursos</div>
-    <h2>Feito para o dia a dia da oficina</h2>
-    <p>Cada tela pensada pra quem recebe cliente no balcão, conserta na bancada e fecha o caixa no fim do dia.</p>
-  </div>
-  <div class="features">
-    <div class="feature-card">
-      <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7z"/></svg></div>
-      <h3>Ordens de Serviço</h3>
-      <p>Cliente, aparelho, defeito, valor e status — com termo de garantia pronto pra imprimir.</p>
+<section class="section" id="recursos">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Tudo o que a assistência e a loja precisam, na mesma tela</h2>
+      <p>Pensado para quem recebe o cliente no balcão, conserta na bancada e ainda revende aparelho.</p>
     </div>
-    <div class="feature-card">
-      <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8L12 3 3 8l9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/></svg></div>
-      <h3>Estoque e preços</h3>
-      <p>Produtos, peças, marca, modelo e alerta automático quando o estoque fica baixo.</p>
+    <div class="tour">
+      <div class="tour-text">
+        <h3>Cada aparelho na bancada, do balcão à entrega</h3>
+        <p>Abra a OS em um minuto, com o checklist de entrada. Depois é só tocar no botão do próximo passo.</p>
+<ul class="ticks">
+          <li>Etapas com um toque: em andamento, aguardando peça, pronta e entregue</li>
+          <li>Aviso ao cliente pelo WhatsApp, com a mensagem já escrita</li>
+          <li>Ficha de entrada e termo de garantia prontos para imprimir</li>
+          <li>Fotos do aparelho e forma de pagamento registradas na OS</li>
+</ul>
+      </div>
+      <div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></div><img src="img/os.webp" width="1200" height="759" alt="Lista de ordens de serviço com etapas, valores e botões de entregar, receber e WhatsApp" loading="lazy"></div>
     </div>
-    <div class="feature-card">
-      <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></div>
-      <h3>Painel financeiro</h3>
-      <p>Faturamento, custo, gastos e lucro líquido do mês, com gráfico e histórico de vendas.</p>
+    <div class="tour flip">
+      <div class="tour-text">
+        <h3>Compre, recondicione e revenda sabendo quanto sobra</h3>
+        <p>Cadastre cada celular com o que você pagou e o que gastou no reparo. O sistema mostra o lucro de cada aparelho.</p>
+<ul class="ticks">
+          <li>IMEI conferido, bateria, condição e acessórios</li>
+          <li>Custos de reparo somados ao valor da compra</li>
+          <li>Fotos e anúncio pronto para colar no Facebook e no WhatsApp</li>
+          <li>Termos de compra e de venda para imprimir</li>
+</ul>
+      </div>
+      <div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></div><img src="img/celulares.webp" width="1200" height="759" alt="Lista de celulares para revenda com custo, preço, lucro previsto e botões de vender, reservar e anunciar" loading="lazy"></div>
     </div>
-    <div class="feature-card">
-      <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></div>
-      <h3>Controle de garantia</h3>
-      <p>Prazo automático, aviso de retorno em garantia e histórico de tudo o que já passou pela loja.</p>
+    <div class="tour">
+      <div class="tour-text">
+        <h3>Estoque e venda rápida no balcão</h3>
+        <p>Veja os produtos em lista ou em cards e venda em poucos toques.</p>
+<ul class="ticks">
+          <li>Leia o código de barras com a câmera do celular, sem comprar leitor</li>
+          <li>Alerta de estoque baixo antes de faltar película e peça</li>
+          <li>Venda com lucro calculado e taxa da maquininha</li>
+          <li>Produtos sem controle de quantidade, como capinhas e películas</li>
+</ul>
+      </div>
+      <div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></div><img src="img/estoque.webp" width="1200" height="759" alt="Estoque em cards com preço, custo, margem e situação de cada produto" loading="lazy"></div>
     </div>
-  </div>
-</section>
-
-<section id="como-funciona" style="background:var(--surface-2); border-top:1px solid var(--line); border-bottom:1px solid var(--line);">
-  <div class="section-head">
-    <div class="eyebrow">Como funciona</div>
-    <h2>Pronto pra usar em 3 passos</h2>
-  </div>
-  <div class="steps">
-    <div class="step">
-      <div class="step-num">1</div>
-      <h3>Crie sua conta</h3>
-      <p>Cadastro rápido com e-mail e senha. 7 dias grátis, sem cartão.</p>
-    </div>
-    <div class="step">
-      <div class="step-num">2</div>
-      <h3>Cadastre sua loja</h3>
-      <p>Coloque seus produtos, preços e as ordens de serviço em andamento.</p>
-    </div>
-    <div class="step">
-      <div class="step-num">3</div>
-      <h3>Acompanhe o lucro</h3>
-      <p>O painel calcula faturamento, custo e lucro pra você, todo dia.</p>
-    </div>
-  </div>
-</section>
-
-<section id="preco">
-  <div class="section-head">
-    <div class="eyebrow">Preço</div>
-    <h2>Simples, sem pegadinha</h2>
-    <p>Um plano único, com tudo incluso.</p>
-  </div>
-  <div class="pricing-wrap">
-    <div class="price-card">
-      <span class="trial-tag">7 dias grátis</span>
-      <div class="price-num">R$ 39,99<span>/mês</span></div>
-      <div class="price-sub">Cancele quando quiser</div>
-      <ul class="price-list">
-        <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Ordens de serviço ilimitadas</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Controle de estoque e preços</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Painel de faturamento e lucro</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Termo de garantia para imprimir</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Histórico completo de vendas</li>
-      </ul>
-      <a class="btn btn-primary" href="olimoney.html?signup=1">Começar teste grátis</a>
+    <div class="tour flip">
+      <div class="tour-text">
+        <h3>Quanto você realmente lucrou</h3>
+        <p>Faturamento menos o custo das peças e os gastos do mês. Sem planilha e sem calculadora.</p>
+<ul class="ticks">
+          <li>Gráfico por dia, semana, mês ou ano, com a linha de lucro</li>
+          <li>Defeitos, marcas e produtos que mais dão lucro</li>
+          <li>Caixa do dia com fechamento e resumo para enviar no WhatsApp</li>
+          <li>Gastos fixos copiados de um mês para o outro</li>
+</ul>
+      </div>
+      <div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></div><img src="img/relatorios.webp" width="1200" height="759" alt="Relatórios com defeitos que mais dão lucro, lucro por marca e produtos mais lucrativos" loading="lazy"></div>
     </div>
   </div>
 </section>
 
-<footer>
-  © <span id="year"></span> OliMoney — feito para assistências técnicas. <a href="olimoney.html">Entrar no sistema</a>
+<section class="section section-alt">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>No celular, do jeito que você já usa</h2>
+      <p>Instale na tela inicial como um aplicativo, no Android e no iPhone. Sem loja de aplicativos.</p>
+    </div>
+    <div class="phones">
+      <figure><div class="phone"><img src="img/estoque-cel.webp" width="460" height="944" alt="Estoque no celular" loading="lazy"></div><figcaption>Estoque e código de barras</figcaption></figure>
+      <figure><div class="phone"><img src="img/painel-cel.webp" width="460" height="944" alt="Painel no celular" loading="lazy"></div><figcaption>Painel com o lucro do mês</figcaption></figure>
+      <figure><div class="phone"><img src="img/celulares-cel.webp" width="460" height="944" alt="Celulares para revenda no celular" loading="lazy"></div><figcaption>Celulares para revenda</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>E ainda tem mais</h2>
+    </div>
+    <dl class="more">
+      <div><dt>Clientes</dt><dd>O histórico de cada cliente é montado sozinho a partir das ordens de serviço.</dd></div>
+      <div><dt>Avisos</dt><dd>Garantia vencendo, aparelho parado na bancada, serviço entregue sem pagar e estoque baixo.</dd></div>
+      <div><dt>Orçamento ao cliente</dt><dd>Monte, envie pelo WhatsApp ou imprima. Aprovado, vira ordem de serviço com um toque.</dd></div>
+      <div><dt>Backup</dt><dd>Baixe seus dados em Excel ou JSON quando quiser.</dd></div>
+      <div><dt>Controle de garantia</dt><dd>Prazo calculado na entrega e marcação de retorno em garantia.</dd></div>
+      <div><dt>Dados só seus</dt><dd>Cada conta enxerga apenas as próprias informações, com login por e-mail e senha.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="section section-alt" id="planos">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Planos</h2>
+      <p>Comece com 7 dias grátis, com tudo liberado. Depois escolha o plano que cabe na sua loja.</p>
+      <div class="billing" role="group" aria-label="Forma de cobrança">
+        <button type="button" data-billing="mensal" aria-pressed="true">Mensal</button>
+        <button type="button" data-billing="anual" aria-pressed="false">Anual <small>2 meses grátis</small></button>
+      </div>
+    </div>
+    <div class="plans">
+      <article class="plan">
+        <h3>Teste grátis</h3>
+        <p class="plan-for">Para conhecer o sistema com os seus próprios dados.</p>
+        <div class="plan-price"><b>R$ 0</b><span>por 7 dias</span></div>
+        <div class="plan-bill">Sem cartão de crédito</div>
+<ul class="ticks">
+          <li>Todos os recursos liberados</li>
+          <li>Seus dados continuam salvos se você assinar</li>
+          <li>Funciona no computador e no celular</li>
+</ul>
+        <a class="btn btn-block" href="olimoney.html?signup=1">Começar teste grátis</a>
+      </article>
+
+      <article class="plan" data-plan="essencial">
+        <h3>Essencial</h3>
+        <p class="plan-for">Para quem conserta aparelhos e vende acessórios.</p>
+        <div class="plan-price"><b data-price>R$ 29,90</b><span data-per>/mês</span></div>
+        <div class="plan-bill" data-bill></div>
+<ul class="ticks">
+          <li>Ordens de serviço ilimitadas</li>
+          <li>Ficha de entrada e termo de garantia</li>
+          <li>Estoque e venda no balcão</li>
+          <li>Painel financeiro, caixa do dia e gastos</li>
+          <li>Clientes e histórico</li>
+</ul>
+        <a class="btn btn-block" href="olimoney.html?signup=1&amp;plano=essencial">Testar o Essencial</a>
+      </article>
+
+      <article class="plan featured" data-plan="profissional">
+        <span class="plan-flag">Mais escolhido</span>
+        <h3>Profissional</h3>
+        <p class="plan-for">Para quem também compra e revende celulares.</p>
+        <div class="plan-price"><b data-price>R$ 39,99</b><span data-per>/mês</span></div>
+        <div class="plan-bill" data-bill></div>
+        <p class="lead-in">Tudo do Essencial, mais:</p>
+<ul class="ticks">
+          <li>Celulares para revenda, com IMEI, custos, fotos e anúncio</li>
+          <li>Leitura de código de barras pela câmera</li>
+          <li>Orçamento ao cliente pelo WhatsApp</li>
+          <li>Relatórios de lucro por defeito, marca e produto</li>
+          <li>Avisos automáticos e backup em Excel</li>
+</ul>
+        <a class="btn btn-primary btn-block" href="olimoney.html?signup=1&amp;plano=profissional">Testar o Profissional</a>
+      </article>
+    </div>
+    <p class="plans-note">Preço por loja. Cancele quando quiser.</p>
+  </div>
+</section>
+
+<section class="section" id="duvidas">
+  <div class="wrap">
+    <div class="section-head"><h2>Dúvidas frequentes</h2></div>
+    <div class="faq">
+      <details><summary>Preciso de cartão para testar?</summary><p>Não. Crie a conta com e-mail e senha e use por 7 dias, com todos os recursos liberados.</p></details>
+      <details><summary>O que acontece quando o teste acaba?</summary><p>O acesso fica bloqueado até você ativar um plano. Seus dados continuam salvos na sua conta.</p></details>
+      <details><summary>Funciona no celular?</summary><p>Sim. O sistema abre no navegador e pode ser instalado na tela inicial como um aplicativo, no Android e no iPhone. A câmera do celular lê o código de barras dos produtos.</p></details>
+      <details><summary>Precisa de internet?</summary><p>Sim. Os dados ficam salvos na nuvem, então você acessa do balcão, de casa ou do celular, sempre com tudo atualizado.</p></details>
+      <details><summary>Serve para outros eletrônicos além de celular?</summary><p>Serve. O aparelho é um campo livre, então você registra notebook, TV, videogame e o que mais passar pela bancada.</p></details>
+      <details><summary>Emite nota fiscal?</summary><p>Não. O OliMoney cuida das ordens de serviço, do estoque, das vendas e do financeiro. Ele não emite nota fiscal nem cupom fiscal.</p></details>
+      <details><summary>Posso levar meus dados embora?</summary><p>Pode. A qualquer momento você baixa um backup completo em Excel ou JSON.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap">
+    <h2>Veja o lucro da sua assistência ainda hoje</h2>
+    <ol class="final-steps">
+      <li><b>1</b>Crie a conta</li>
+      <li><b>2</b>Cadastre a primeira OS</li>
+      <li><b>3</b>Acompanhe o lucro no Painel</li>
+    </ol>
+    <a class="btn btn-primary btn-lg" href="olimoney.html?signup=1">Testar 7 dias grátis</a>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap foot">
+    <span>© <span id="year"></span> OliMoney. Feito em Belém, Pará, para assistências técnicas e lojas de celular.</span>
+    <span><a href="olimoney.html">Entrar</a><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a></span>
+  </div>
 </footer>
 
-<script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+<script src="js/landing.js"></script>
 </body>
 </html>

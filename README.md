@@ -6,7 +6,10 @@ App web estático (HTML + CSS + JavaScript puro, sem build) com backend Supabase
 
 ```
 olimoney.html          Páginas e telas (HTML). Só marcação, nada de lógica.
-index.html             Landing page (apresentação do produto).
+index.html             Landing page (apresentação do produto, com planos e dúvidas).
+css/landing.css        Estilos da landing page.
+js/landing.js          Landing page: preços dos planos (edite PLANOS) e alternância Mensal/Anual.
+img/                   Prints do sistema usados na landing (webp) e og.png (prévia ao compartilhar).
 css/olimoney.css       Todos os estilos. Cores no :root (--copper, --teal...).
 js/                    Lógica, um arquivo por assunto, carregados NESTA ordem:
   01-config-estado-utils   chaves do Supabase, `state`, datas/moeda/escape
