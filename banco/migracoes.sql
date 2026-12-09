@@ -185,6 +185,7 @@ create table if not exists public.pagamentos (
   criado_em  timestamptz not null default now(),
   plano      text, ciclo text, valor numeric(12,2), metodo text
 );
+alter table public.pagamentos add column if not exists estornado_em timestamptz;   -- preenchido quando o pagamento é devolvido
 alter table public.pagamentos enable row level security;
 do $$ begin
   if not exists (select 1 from pg_policies where schemaname='public' and tablename='pagamentos' and policyname='pagamentos_select_own') then

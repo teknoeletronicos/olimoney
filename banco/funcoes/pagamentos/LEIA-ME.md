@@ -49,4 +49,4 @@ a tabela `pagamentos` e trava o navegador para o cliente não conseguir se dar a
 - O plano **Essencial** não abre: Celulares, Relatórios, leitor de código de barras, orçamento ao cliente e backup em Excel.
 - Contas antigas já ativadas por código continuam liberadas, sem prazo.
 - Liberar à mão (cortesia/parceria): no SQL Editor, `update public.profiles set licensed = true, plano = 'profissional', plano_ate = '2027-12-31' where id = '<id do usuário>';`
-- Reembolso/estorno: ainda não tira o acesso sozinho. Tire pelo SQL (`licensed = false`).
+- Reembolso/estorno e chargeback: tiram o acesso sozinhos. No Pix/avulso, desconta só o período estornado; na assinatura, cancela as próximas cobranças e remove o plano. Precisa do evento **Pagamentos** marcado no webhook e do `migracoes.sql` rodado (coluna `estornado_em`).

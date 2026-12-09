@@ -114,9 +114,35 @@ export function makeHandler(d) {   // d = { env, fetch, now, db, getUser }  (inj
     await d.db.updateProfile(ref.uid, f);
     return 'assinatura ' + pre.status;
   }
-  async function aplicarPagamentoAvulso(pay) {
+  /* tira o acesso quando o pagamento é estornado (reembolso) ou contestado (chargeback) */
+  async function revogar(uid, extra = {}) {
+    await d.db.updateProfile(uid, { licensed: false, plano: null, ciclo: null, plano_ate: null, ...extra });
+    return 'acesso removido (estorno)';
+  }
+  async function estornar(pay, ref) {
+    const prof = await d.db.getProfile(ref.uid);
+    if (!prof) return 'sem perfil';
+    if (ref.tipo === 'avulso') {
+      if (!(await d.db.markRefunded(String(pay.id)))) return 'estorno já processado ou pagamento desconhecido';
+      const dias = ref.ciclo === 'anual' ? 365 : 30;
+      const ate = prof.plano_ate ? addDays(prof.plano_ate, -dias) : null;   // desconta só o período estornado
+      if (!ate || ate <= hoje()) return revogar(ref.uid);
+      await d.db.updateProfile(ref.uid, { plano_ate: ate });
+      return 'estorno: prazo reduzido';
+    }
+    /* assinatura: para as próximas cobranças e tira o acesso */
+    if (!prof.licensed) return 'já sem acesso';
+    if (prof.assinatura_id && prof.assinatura_status === 'authorized') {
+      try { await mp('/preapproval/' + prof.assinatura_id, { method: 'PUT', body: JSON.stringify({ status: 'cancelled' }) }); }
+      catch (e) { console.error('não consegui cancelar a assinatura', e); }
+    }
+    return revogar(ref.uid, { assinatura_status: 'cancelled' });
+  }
+  async function aplicarPagamento(pay) {
     const ref = parseRef(pay.external_reference);
-    if (!ref || ref.tipo !== 'avulso') return 'ignorado';
+    if (!ref) return 'ignorado';
+    if (pay.status === 'refunded' || pay.status === 'charged_back') return estornar(pay, ref);
+    if (ref.tipo !== 'avulso') return 'ignorado';
     if (pay.status !== 'approved') return 'pagamento ' + pay.status;
     const preco = PRECOS[ref.plano][ref.ciclo];
     if (Number(pay.transaction_amount) + 0.005 < preco) return 'valor menor que o plano';
@@ -152,7 +178,7 @@ export function makeHandler(d) {   // d = { env, fetch, now, db, getUser }  (inj
     else if (tipo === 'subscription_authorized_payment') {
       const ap = await mp('/authorized_payments/' + id);
       if (ap.preapproval_id) r = await aplicarAssinatura(await mp('/preapproval/' + ap.preapproval_id));
-    } else if (tipo === 'payment') r = await aplicarPagamentoAvulso(await mp('/v1/payments/' + id));
+    } else if (tipo === 'payment') r = await aplicarPagamento(await mp('/v1/payments/' + id));
     return json({ ok: true, resultado: r });
   }
 
@@ -180,6 +206,7 @@ if (typeof Deno !== 'undefined' && Deno.serve) {
       updateProfile: async (uid, f) => { const { error } = await admin.from('profiles').update(f).eq('id', uid); if (error) throw error; },
       claimPayment: async (row) => { const { error } = await admin.from('pagamentos').insert(row); if (!error) return true; if (error.code === '23505') return false; throw error; },
       unclaimPayment: async (id) => { await admin.from('pagamentos').delete().eq('id', id); },
+      markRefunded: async (id) => { const { data, error } = await admin.from('pagamentos').update({ estornado_em: new Date().toISOString() }).eq('id', id).is('estornado_em', null).select('id'); if (error) throw error; return !!(data && data.length); },
     },
   }));
 }
