@@ -17,9 +17,13 @@ async function loadProfile(){
         documento: m.documento || null, origem: m.origem || null,
         telefone_loja: m.telefone || null, termos_aceitos_em: m.termos ? new Date().toISOString() : null
       }).select().single();
-      if(ins.error) throw ins.error;
-      data = ins.data;
+      if(ins.error){                       // a linha pode ter sido criada ao mesmo tempo (ou pelo banco): lê de novo
+        const again = await sb.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
+        if(!again.data) throw ins.error;
+        data = again.data;
+      }else data = ins.data;
     }
+    data = await fillProfileFromSignup(data);
     profile = data;
     license.trialStart = data.trial_start;
     license.licensed = !!data.licensed;
@@ -28,6 +32,18 @@ async function loadProfile(){
     license.planoAte = data.plano_ate || null; license.assinaturaStatus = data.assinatura_status || null;
     applyProfileToApp();
   }catch(e){ showToast('Erro ao carregar perfil: ' + e.message); }
+}
+
+/* Perfil criado antes dos dados do cadastro chegarem (ex.: linha criada pelo banco, ou conta antiga): completa só os campos vazios com o que a pessoa preencheu ao se cadastrar. */
+async function fillProfileFromSignup(row){
+  const m = (currentUser && currentUser.user_metadata) || {};
+  const patch = {};
+  ['nome','telefone','empresa','segmento','cidade','uf','documento','origem'].forEach(k=>{ if(!row[k] && m[k]) patch[k] = m[k]; });
+  if(!row.telefone_loja && (row.telefone || m.telefone)) patch.telefone_loja = row.telefone || m.telefone;
+  if(!row.termos_aceitos_em && m.termos) patch.termos_aceitos_em = new Date().toISOString();
+  if(!Object.keys(patch).length) return row;
+  const up = await sb.from('profiles').update(patch).eq('id', currentUser.id).select().maybeSingle();
+  return (up && up.data) ? up.data : Object.assign({}, row, patch);
 }
 
 /* aplica os dados do perfil: nome na lateral, dados do negócio nos documentos, tempo de inatividade */
