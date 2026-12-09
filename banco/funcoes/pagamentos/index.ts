@@ -60,7 +60,8 @@ export function makeHandler(d) {   // d = { env, fetch, now, db, getUser }  (inj
     const user = jwt ? await d.getUser(jwt) : null;
     if (!user) return json({ erro: 'Entre na sua conta para continuar.' }, 401);
     const body = await req.json().catch(() => ({}));
-    const site = String(d.env('SITE_URL') || '').replace(/\/+$/, '');
+    let site = String(d.env('SITE_URL') || '').trim().replace(/^["']+|["']+$/g, '').replace(/\/+$/, '');
+    if (site && !/^https?:\/\//i.test(site)) site = 'https://' + site;   // aceita o segredo sem o https://
     const slug = new URL(req.url).pathname.split('/').filter(Boolean).pop() || 'pagamentos';   // nome real da função no endereço
 
     if (body.acao === 'checkout') {
