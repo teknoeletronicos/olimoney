@@ -122,3 +122,62 @@ begin
 end $$;
 
 create index if not exists device_media_device_idx on public.device_media (device_id);
+
+-- =====================================================================
+-- Conta, perfil e segurança (login/cadastro em etapas, "Minha conta")
+-- =====================================================================
+alter table public.profiles add column if not exists segmento          text;         -- ex: "Assistência técnica, Revenda de usados"
+alter table public.profiles add column if not exists cidade            text;
+alter table public.profiles add column if not exists uf                text;
+alter table public.profiles add column if not exists documento         text;         -- CPF ou CNPJ (opcional)
+alter table public.profiles add column if not exists origem            text;         -- como conheceu o OliMoney
+alter table public.profiles add column if not exists endereco          text;         -- aparece nos documentos impressos
+alter table public.profiles add column if not exists telefone_loja     text;         -- WhatsApp/telefone da loja nos documentos
+alter table public.profiles add column if not exists horario           text;         -- horário de atendimento nas mensagens
+alter table public.profiles add column if not exists auto_logout_min   integer not null default 0;  -- 0 = nunca
+alter table public.profiles add column if not exists termos_aceitos_em timestamptz;
+
+-- Cada usuário só enxerga e altera o PRÓPRIO perfil
+alter table public.profiles enable row level security;
+do $$ begin
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='profiles' and policyname='profiles_select_own') then
+    create policy profiles_select_own on public.profiles for select using (auth.uid() = id);
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='profiles' and policyname='profiles_insert_own') then
+    create policy profiles_insert_own on public.profiles for insert with check (auth.uid() = id);
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='profiles' and policyname='profiles_update_own') then
+    create policy profiles_update_own on public.profiles for update using (auth.uid() = id);
+  end if;
+end $$;
+
+-- O usuário não consegue "zerar" o teste grátis: trial_start só muda pelo SQL Editor / painel do Supabase
+create or replace function public.profiles_protect() returns trigger language plpgsql as $$
+begin
+  if tg_op = 'UPDATE' and auth.uid() is not null and new.trial_start is distinct from old.trial_start then
+    new.trial_start := old.trial_start;
+  end if;
+  return new;
+end $$;
+drop trigger if exists profiles_protect_trg on public.profiles;
+create trigger profiles_protect_trg before update on public.profiles
+  for each row execute function public.profiles_protect();
+
+-- Excluir a própria conta e todos os dados (botão "Excluir minha conta")
+create or replace function public.delete_my_account() returns void
+language plpgsql security definer set search_path = public, auth as $$
+declare r record;
+begin
+  if auth.uid() is null then raise exception 'Não autenticado'; end if;
+  for r in select table_name from information_schema.columns
+           where table_schema='public' and column_name='user_id' loop
+    begin
+      execute format('delete from public.%I where user_id = $1', r.table_name) using auth.uid();
+    exception when foreign_key_violation then null;  -- as linhas filhas saem em cascata ao apagar o usuário
+    end;
+  end loop;
+  delete from public.profiles where id = auth.uid();
+  delete from auth.users where id = auth.uid();
+end $$;
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;

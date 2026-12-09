@@ -60,8 +60,8 @@ function printBusinessBlock(){
   return `<h2>Dados da assistência técnica</h2>
     <table>
       <tr><td class="lbl">Empresa</td><td>${esc(BUSINESS_DISPLAY_NAME)}</td></tr>
-      <tr><td class="lbl">Endereço</td><td>${esc(BUSINESS_ADDRESS)}</td></tr>
-      <tr><td class="lbl">Telefone</td><td>${esc(BUSINESS_PHONE)}</td></tr>
+      ${BUSINESS_ADDRESS?`<tr><td class="lbl">Endereço</td><td>${esc(BUSINESS_ADDRESS)}</td></tr>`:''}
+      ${BUSINESS_PHONE?`<tr><td class="lbl">Telefone</td><td>${esc(BUSINESS_PHONE)}</td></tr>`:''}
     </table>`;
 }
 function printCustomerBlock(o){

@@ -180,7 +180,7 @@ function whatsappLink(o){
   if(digits.length<=11) digits = '55' + digits;
   const dev = orderDeviceLabel(o);
   let msg;
-  if(o.status==='Finalizada') msg = `Olá, ${o.cliente}! Seu ${dev} já está pronto para retirada na ${BUSINESS_DISPLAY_NAME}.${o.pago?'':` Valor: ${fmt(o.valorServico)}.`} Horário: ${BUSINESS_HOURS}.`;
+  if(o.status==='Finalizada') msg = `Olá, ${o.cliente}! Seu ${dev} já está pronto para retirada na ${BUSINESS_DISPLAY_NAME}.${o.pago?'':` Valor: ${fmt(o.valorServico)}.`} ${BUSINESS_HOURS?`Horário: ${BUSINESS_HOURS}.`:''}`;
   else if(o.status==='Aguardando Peça') msg = `Olá, ${o.cliente}! Seu ${dev} está aguardando a chegada da peça. Assim que chegar avisamos você.`;
   else msg = `Olá, ${o.cliente}! Aqui é da ${BUSINESS_DISPLAY_NAME} sobre o seu ${dev}.`;
   return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;

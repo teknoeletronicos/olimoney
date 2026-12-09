@@ -3,24 +3,40 @@
    Teste de 7 dias, código de licença manual, paywall, banner e painel admin (?admin=1).
    ============================================================ */
 "use strict";
+let profile = {};   // linha do usuário em public.profiles
 async function loadProfile(){
   try{
     let {data} = await sb.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
     if(!data){
-      const meta = currentUser.user_metadata || {};
+      const m = currentUser.user_metadata || {};
       const ins = await sb.from('profiles').insert({
         id: currentUser.id, trial_start: todayISO(),
-        nome: meta.nome || null, telefone: meta.telefone || null, empresa: meta.empresa || null
+        nome: m.nome || null, telefone: m.telefone || null, empresa: m.empresa || null,
+        segmento: m.segmento || null, cidade: m.cidade || null, uf: m.uf || null,
+        documento: m.documento || null, origem: m.origem || null,
+        telefone_loja: m.telefone || null, termos_aceitos_em: m.termos ? new Date().toISOString() : null
       }).select().single();
       if(ins.error) throw ins.error;
       data = ins.data;
     }
+    profile = data;
     license.trialStart = data.trial_start;
     license.licensed = !!data.licensed;
     license.email = data.license_email || '';
-    const displayName = data.empresa || data.nome || currentUser.email;
-    document.getElementById('sideUserEmail').textContent = displayName;
+    applyProfileToApp();
   }catch(e){ showToast('Erro ao carregar perfil: ' + e.message); }
+}
+
+/* aplica os dados do perfil: nome na lateral, dados do negócio nos documentos, tempo de inatividade */
+function applyProfileToApp(){
+  const p = profile || {};
+  document.getElementById('sideUserEmail').textContent = p.empresa || p.nome || (currentUser && currentUser.email) || '';
+  BUSINESS_DISPLAY_NAME = p.empresa || p.nome || 'Assistência Técnica';
+  BUSINESS_NAME = BUSINESS_DISPLAY_NAME.toUpperCase();
+  BUSINESS_ADDRESS = [p.endereco, [p.cidade, p.uf].filter(Boolean).join('/')].filter(Boolean).join(' - ');
+  BUSINESS_PHONE = p.telefone_loja || p.telefone || '';
+  BUSINESS_HOURS = p.horario || '';
+  if(typeof setAutoLogoutMinutes === 'function') setAutoLogoutMinutes(p.auto_logout_min || 0);
 }
 
 function daysLeft(){

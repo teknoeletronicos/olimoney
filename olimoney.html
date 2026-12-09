@@ -17,7 +17,7 @@
 
 <div class="auth-screen" id="authScreen">
   <div class="auth-card">
-    <div class="brand" style="justify-content:center; border:none; margin:0 0 22px 0; padding:0;">
+    <div class="brand" style="justify-content:center; border:none; margin:0 0 18px 0; padding:0;">
       <div class="brand-mark">
         <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
       </div>
@@ -26,22 +26,72 @@
         <div class="brand-sub" style="color:var(--muted);">Assistência Técnica</div>
       </div>
     </div>
-    <div class="auth-error" id="authError" style="display:none;"></div>
-    <div id="authSignupFields" style="display:none;">
-      <div class="field full" style="margin-bottom:10px;"><label>Nome completo</label><input id="authNome" type="text" placeholder="Seu nome" autocomplete="name"></div>
-      <div class="field full" style="margin-bottom:10px;"><label>Nome da assistência técnica</label><input id="authEmpresa" type="text" placeholder="Ex: TekTech Assistência" autocomplete="organization"></div>
-      <div class="field full" style="margin-bottom:10px;"><label>Telefone</label><input id="authTelefone" type="tel" placeholder="(00) 00000-0000" autocomplete="tel"></div>
-    </div>
-    <div class="field full" id="authEmailWrap" style="margin-bottom:10px;"><label>E-mail</label><input id="authEmail" type="email" placeholder="seu@email.com" autocomplete="email"></div>
-    <div class="field full" id="authPasswordWrap" style="margin-bottom:6px;"><label>Senha</label><input id="authPassword" type="password" placeholder="Mínimo 6 caracteres" autocomplete="current-password"></div>
-    <div id="authForgotWrap" style="text-align:right; margin-bottom:14px;">
-      <a id="authForgotLink" style="font-size:12px; color:var(--copper-dark); cursor:pointer; text-decoration:underline;">Esqueci minha senha</a>
-    </div>
-    <div class="field full" id="authNewPasswordWrap" style="display:none; margin-bottom:10px;"><label>Nova senha</label><input id="authNewPassword" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password"></div>
-    <div class="field full" id="authNewPasswordConfirmWrap" style="display:none; margin-bottom:14px;"><label>Confirmar nova senha</label><input id="authNewPasswordConfirm" type="password" placeholder="Repita a senha" autocomplete="new-password"></div>
-    <button class="btn btn-primary" id="authSubmitBtn" style="width:100%; justify-content:center;">Entrar</button>
-    <div class="auth-switch"><span id="authSwitchText">Ainda não tem conta?</span> <a id="authSwitchLink">Criar conta</a></div>
-    <div class="auth-hint">Teste grátis por 7 dias. Depois, R$ 39,99/mês.</div>
+    <h2 class="auth-title" id="authTitle">Entrar</h2>
+    <p class="auth-sub" id="authSub"></p>
+    <ol class="auth-steps" id="authSteps" hidden aria-label="Etapas do cadastro">
+      <li data-step="1"><b>1</b><span>Acesso</span></li><li data-step="2"><b>2</b><span>Você</span></li><li data-step="3"><b>3</b><span>Negócio</span></li><li data-step="4"><b>4</b><span>Final</span></li>
+    </ol>
+    <div class="auth-error" id="authError" role="alert" style="display:none;"></div>
+    <form id="authForm" novalidate autocomplete="on">
+
+      <div class="auth-pane" data-pane="login recover signup1">
+        <div class="field full"><label for="authEmail">E-mail</label><input id="authEmail" type="email" placeholder="seu@email.com" autocomplete="username email" inputmode="email" autocapitalize="none" spellcheck="false"></div>
+      </div>
+      <div class="auth-pane" data-pane="login">
+        <div class="field full"><label for="authPassword">Senha</label><div class="pw-wrap"><input id="authPassword" type="password" placeholder="Sua senha" autocomplete="current-password"><button type="button" class="pw-toggle" data-pw-toggle aria-label="Mostrar senha" title="Mostrar senha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+        <div class="auth-forgot"><a id="authForgotLink" role="button" tabindex="0">Esqueci minha senha</a></div>
+      </div>
+
+      <div class="auth-pane" data-pane="signup1">
+        <div class="field full"><label for="authPasswordNew">Crie uma senha</label><div class="pw-wrap"><input id="authPasswordNew" type="password" placeholder="Mínimo 8 caracteres, com letra e número" autocomplete="new-password"><button type="button" class="pw-toggle" data-pw-toggle aria-label="Mostrar senha" title="Mostrar senha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div><div class="pw-meter" id="authPasswordNewMeter" hidden><div class="pw-bar"><i></i></div><div class="pw-label"></div></div></div>
+        <div class="field full"><label for="authPassword2">Repita a senha</label><div class="pw-wrap"><input id="authPassword2" type="password" placeholder="Digite a senha de novo" autocomplete="new-password"><button type="button" class="pw-toggle" data-pw-toggle aria-label="Mostrar senha" title="Mostrar senha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+      </div>
+
+      <div class="auth-pane" data-pane="signup2">
+        <div class="field full"><label for="authNome">Seu nome completo</label><input id="authNome" type="text" placeholder="Como você se chama?" autocomplete="name"></div>
+        <div class="field full"><label for="authTelefone">Seu WhatsApp</label><input id="authTelefone" type="tel" placeholder="(00) 00000-0000" autocomplete="tel-national" inputmode="tel"></div>
+      </div>
+
+      <div class="auth-pane" data-pane="signup3">
+        <div class="field full"><label for="authEmpresa">Nome da sua loja ou assistência</label><input id="authEmpresa" type="text" placeholder="Ex: TekTech Assistência" autocomplete="organization"></div>
+        <div class="field full"><label>O que você faz? <span class="opt">(marque quantos quiser)</span></label>
+          <div class="chip-row" id="authSegs">
+            <button type="button" class="chip" data-seg="Assistência técnica">Assistência técnica</button>
+            <button type="button" class="chip" data-seg="Loja de celulares e acessórios">Loja de celulares e acessórios</button>
+            <button type="button" class="chip" data-seg="Revenda de usados">Revenda de usados</button>
+            <button type="button" class="chip" data-seg="Outro">Outro</button>
+          </div>
+        </div>
+        <div class="auth-row2">
+          <div class="field"><label for="authCidade">Cidade</label><input id="authCidade" type="text" placeholder="Ex: Belém" autocomplete="address-level2"></div>
+          <div class="field"><label for="authUF">UF</label><select id="authUF" autocomplete="address-level1"><option value="">—</option></select></div>
+        </div>
+        <div class="field full"><label for="authDocumento">CPF ou CNPJ <span class="opt">(opcional)</span></label><input id="authDocumento" type="text" placeholder="Só se quiser que saia nos documentos" inputmode="numeric"></div>
+      </div>
+
+      <div class="auth-pane" data-pane="signup4">
+        <div class="field full"><label for="authOrigem">Como conheceu o OliMoney? <span class="opt">(opcional)</span></label>
+          <select id="authOrigem"><option value="">Selecione</option><option>Instagram</option><option>Facebook</option><option>WhatsApp</option><option>Indicação de um amigo</option><option>Google</option><option>YouTube</option><option>Outro</option></select></div>
+        <div class="auth-summary" id="authSummary"></div>
+        <label class="auth-check"><input type="checkbox" id="authTermos"><span>Li e aceito os <a href="termos.html" target="_blank" rel="noopener">Termos de Uso e a Política de Privacidade</a>.</span></label>
+      </div>
+
+      <div class="auth-pane" data-pane="reset">
+        <div class="field full"><label for="authNewPassword">Nova senha</label><div class="pw-wrap"><input id="authNewPassword" type="password" placeholder="Mínimo 8 caracteres, com letra e número" autocomplete="new-password"><button type="button" class="pw-toggle" data-pw-toggle aria-label="Mostrar senha" title="Mostrar senha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div><div class="pw-meter" id="authNewPasswordMeter" hidden><div class="pw-bar"><i></i></div><div class="pw-label"></div></div></div>
+        <div class="field full"><label for="authNewPasswordConfirm">Confirmar nova senha</label><div class="pw-wrap"><input id="authNewPasswordConfirm" type="password" placeholder="Repita a senha" autocomplete="new-password"><button type="button" class="pw-toggle" data-pw-toggle aria-label="Mostrar senha" title="Mostrar senha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+      </div>
+
+      <div class="auth-pane" data-pane="mfa">
+        <div class="field full"><label for="authCode">Código do aplicativo autenticador</label><input id="authCode" type="text" placeholder="000000" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="auth-code"></div>
+      </div>
+
+      <div class="auth-actions">
+        <button type="button" class="btn" id="authBackBtn" hidden>Voltar</button>
+        <button type="submit" class="btn btn-primary" id="authSubmitBtn">Entrar</button>
+      </div>
+    </form>
+    <div class="auth-switch"><span id="authSwitchText">Ainda não tem conta?</span> <a id="authSwitchLink" role="button" tabindex="0">Criar conta</a></div>
+    <div class="auth-hint" id="authHint">Teste grátis por 7 dias, sem cartão de crédito.</div>
   </div>
 </div>
 
@@ -68,12 +118,13 @@
       <a class="navlink" data-view="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Relatórios</span></a>
       <a class="navlink" data-view="prices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1v22M17 5H9.5a4 4 0 0 0 0 8h5a4 4 0 0 1 0 8H6"/></svg><span>Tabela de Preços</span></a>
     </nav>
+    <button class="side-logout-mobile" id="accountBtnMobile" title="Minha conta" aria-label="Minha conta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button>
     <button class="side-logout-mobile" id="logoutBtnMobile" title="Sair da conta" aria-label="Sair da conta">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
     </button>
     <div class="side-foot">
       <button class="side-link-btn" id="btnBackupSide">Backup dos dados</button>
-      <div id="sideUserEmail" style="color:#C6CDC5; font-weight:600;"></div>
+      <a class="side-user" id="sideUserLink" role="button" tabindex="0" title="Minha conta"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span id="sideUserEmail"></span></a>
       <div class="side-status" id="sideLicenseStatus"></div>
       <a class="side-logout" id="logoutBtn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg> Sair</a>
     </div>
@@ -427,6 +478,9 @@
       </section>
 
       <!-- SISTEMA DE FORNECEDORES -->
+      <!-- MINHA CONTA -->
+      <section class="view" id="view-account"><div id="accountRoot"></div></section>
+
       <section class="view" id="view-prices">
         <!-- Guia rápido: a ordem certa para usar a tela -->
         <div class="howto" id="howtoBox">
@@ -622,6 +676,7 @@
 <script src="js/02-mapeamento-banco.js"></script>
 <script src="js/03-licenca-teste.js"></script>
 <script src="js/04-autenticacao.js"></script>
+<script src="js/04b-conta.js"></script>
 <script src="js/05-navegacao.js"></script>
 <script src="js/06-calculos-derivados.js"></script>
 <script src="js/07-painel.js"></script>

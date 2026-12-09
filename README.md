@@ -6,6 +6,7 @@ App web estático (HTML + CSS + JavaScript puro, sem build) com backend Supabase
 
 ```
 olimoney.html          Páginas e telas (HTML). Só marcação, nada de lógica.
+termos.html            Termos de Uso e Política de Privacidade (modelo: peça revisão de um advogado).
 index.html             Landing page (apresentação do produto, com planos e dúvidas).
 css/landing.css        Estilos da landing page.
 js/landing.js          Landing page: preços dos planos (edite PLANOS) e alternância Mensal/Anual.
@@ -15,7 +16,8 @@ js/                    Lógica, um arquivo por assunto, carregados NESTA ordem:
   01-config-estado-utils   chaves do Supabase, `state`, datas/moeda/escape
   02-mapeamento-banco      xFromDb / xToDb + fetchAllData
   03-licenca-teste         teste de 7 dias, licença, paywall, ?admin=1
-  04-autenticacao          login, cadastro, esqueci a senha
+  04-autenticacao          login, cadastro em 4 etapas, senha forte, bloqueio por tentativas, 2FA no login, sair por inatividade
+  04b-conta                aba Minha conta: perfil, dados do negócio (saem nos documentos), senha, e-mail, 2FA, excluir conta
   05-navegacao             troca de abas, menu mobile
   06-calculos-derivados    faturamento / custo / lucro por período
   07-painel                KPIs, gráfico (barras + linha de lucro, com detalhes ao tocar), estoque baixo e vendas do dia

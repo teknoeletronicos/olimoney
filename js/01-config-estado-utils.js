@@ -10,11 +10,12 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const TRIAL_DAYS = 7;
 const PAYMENT_LINK_URL = ""; // COLE AQUI o link de pagamento (Stripe/Mercado Pago) quando tiver
 const LICENSE_SECRET = "olimoney-2026-troque-este-segredo";
-const BUSINESS_NAME = "TEKNO ELETRÔNICOS"; // usado na mensagem de WhatsApp e em outros textos
-const BUSINESS_DISPLAY_NAME = "Tekno Eletrônicos";                         // nome nos documentos impressos
-const BUSINESS_ADDRESS = "Passagem Universal QH N39 - Terra Firme";         // endereço nos documentos impressos
-const BUSINESS_PHONE = "(91) 98551-2757";                                   // telefone nos documentos impressos
-const BUSINESS_HOURS = "9h às 12h e 16h às 19h";                            // usado nas mensagens de WhatsApp
+/* Dados do negócio: vêm do perfil de cada usuário (aba "Minha conta") e aparecem nos documentos impressos e mensagens de WhatsApp. */
+let BUSINESS_NAME = "";           // em maiúsculas, para mensagens
+let BUSINESS_DISPLAY_NAME = "";   // nome nos documentos impressos
+let BUSINESS_ADDRESS = "";        // endereço nos documentos impressos
+let BUSINESS_PHONE = "";          // telefone/WhatsApp da loja
+let BUSINESS_HOURS = "";          // horário de atendimento
 
 /* ============================= STATE ============================= */
 // Todos os dados do usuário logado ficam aqui em memória (carregados por fetchAllData).

@@ -75,7 +75,9 @@ function buildAdText(d){
   if(d.observacoes) lines.push(`ℹ️ ${d.observacoes}`);
   lines.push(`🛡️ Garantia de ${d.garantiaDias>0?d.garantiaDias:30} dias`);
   if(d.precoVenda>0) lines.push('', `💰 ${fmt(d.precoVenda)}`);
-  lines.push('', `📍 ${BUSINESS_DISPLAY_NAME} — ${BUSINESS_ADDRESS}`, `🕘 ${BUSINESS_HOURS}`, `📲 Chame no WhatsApp: ${BUSINESS_PHONE}`);
+  lines.push('', `📍 ${BUSINESS_DISPLAY_NAME}${BUSINESS_ADDRESS?' — '+BUSINESS_ADDRESS:''}`);
+  if(BUSINESS_HOURS) lines.push(`🕘 ${BUSINESS_HOURS}`);
+  if(BUSINESS_PHONE) lines.push(`📲 Chame no WhatsApp: ${BUSINESS_PHONE}`);
   return lines.join('\n');
 }
 function openAdModal(d){
@@ -135,7 +137,7 @@ function printSaleTerm(d){
       <p><b>2.</b> A garantia <b>não cobre</b>: quedas, impactos, tela trincada ou com mancha, contato com líquidos ou umidade, oxidação, sinais de abertura por terceiros, uso de carregadores ou peças não originais e atualizações ou instalações que causem falha.</p>
       <p><b>3.</b> O desgaste natural da bateria não é defeito. A saúde da bateria informada acima é a verificada no momento da venda.</p>
       <p><b>4.</b> O vendedor declara que o aparelho está livre de bloqueios de conta (iCloud ou Google) e de restrições de operadora no momento da entrega. O comprador não deve ativar o bloqueio por perda ou remover a conta do aparelho sem avisar o vendedor durante a garantia.</p>
-      <p><b>5.</b> Para acionar a garantia, apresente este termo e o aparelho na loja, no horário de atendimento: ${esc(BUSINESS_HOURS)}.</p>
+      <p><b>5.</b> Para acionar a garantia, apresente este termo e o aparelho na loja, ${BUSINESS_HOURS?`no horário de atendimento: ${esc(BUSINESS_HOURS)}`:'no horário de atendimento'}.</p>
     </div>
     <div class="decl">O comprador declara que testou o aparelho, conferiu o IMEI acima e recebeu os itens listados em perfeito estado de funcionamento, concordando com as condições deste termo.</div>
     <div class="sign"><div>${esc(d.compradorNome||'Comprador')}</div><div>${esc(BUSINESS_DISPLAY_NAME)}</div></div></body></html>`;
