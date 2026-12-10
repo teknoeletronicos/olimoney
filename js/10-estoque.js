@@ -193,10 +193,17 @@ function openProductModal(product){
           <div id="f_fotoPrev">${product.fotoUrl ? `<img src="${esc(product.fotoUrl)}" alt="">` : '<div class="photo-ph">Sem foto</div>'}</div>
           <div class="acc-photo-btns">
             <button type="button" class="btn btn-sm" id="f_fotoPick">${product.fotoUrl ? 'Trocar foto' : 'Tirar ou escolher foto'}</button>
+            <button type="button" class="btn btn-sm" id="f_fotoLink">Usar link</button>
             <button type="button" class="btn btn-sm" id="f_fotoDel" ${product.fotoUrl ? '' : 'hidden'}>Remover</button>
             <input type="file" id="f_fotoFile" accept="image/*" hidden>
           </div>
-        </div></div>
+        </div>
+        <div class="photo-link" id="f_fotoLinkRow" hidden>
+          <input id="f_fotoUrl" type="url" inputmode="url" placeholder="Cole o link da imagem (https://...)" autocomplete="off">
+          <button type="button" class="btn btn-sm btn-primary" id="f_fotoUrlOk">Usar esta imagem</button>
+        </div>
+        <div class="subtle" id="f_fotoHint" style="font-size:12px;margin-top:4px;" hidden>Use o link direto da imagem (clique com o botão direito na foto e escolha "Copiar endereço da imagem"). Se o site de origem tirar a foto do ar, ela some daqui também.</div>
+      </div>
       <div class="field"><label>Preço de custo (R$)</label><input id="f_pcusto" type="number" step="0.01" min="0" value="${product.precoCusto}"></div>
       <div class="field"><label>Preço de venda (R$)</label><input id="f_pvenda" type="number" step="0.01" min="0" value="${product.precoVenda}"></div>
       <div class="field full">
@@ -212,7 +219,7 @@ function openProductModal(product){
         <textarea id="f_obs" rows="3" placeholder="Ex: Aceito cartão de crédito em até 6x sem juros. No Pix/dinheiro, R$ 950. Recursos: 128GB, tela AMOLED...">${esc(product.observacoes||'')}</textarea>
       </div>
     </div>`;
-  /* foto do produto: só vai para o Storage ao clicar em Salvar. undefined = não mexeu; null = remover; Blob = nova foto */
+  /* foto do produto: só vai para o Storage ao clicar em Salvar. undefined = não mexeu; null = remover; Blob = nova foto; {url} = foto por link */
   let pendingFoto;
   const prev = document.getElementById('f_fotoPrev'), delBtn = document.getElementById('f_fotoDel'), pickBtn = document.getElementById('f_fotoPick');
   pickBtn.addEventListener('click', ()=> document.getElementById('f_fotoFile').click());
@@ -222,6 +229,24 @@ function openProductModal(product){
     pendingFoto = await resizeImage(f, 900, 0.8);
     prev.innerHTML = `<img src="${URL.createObjectURL(pendingFoto)}" alt="">`;
     delBtn.hidden = false; pickBtn.textContent = 'Trocar foto';
+  });
+  const linkRow = document.getElementById('f_fotoLinkRow'), linkHint = document.getElementById('f_fotoHint');
+  document.getElementById('f_fotoLink').addEventListener('click', ()=>{
+    linkRow.hidden = !linkRow.hidden; linkHint.hidden = linkRow.hidden;
+    if(!linkRow.hidden) document.getElementById('f_fotoUrl').focus();
+  });
+  document.getElementById('f_fotoUrlOk').addEventListener('click', async ()=>{
+    let url = document.getElementById('f_fotoUrl').value.trim();
+    if(/^http:\/\//i.test(url)) url = 'https://' + url.slice(7);    // o sistema é https: links http não carregam
+    if(!/^https:\/\/[^\s]+$/i.test(url)){ showToast('Cole um link que comece com https://'); return; }
+    const okBtn = document.getElementById('f_fotoUrlOk'); okBtn.disabled = true; okBtn.textContent = 'Verificando...';
+    const ok = await new Promise(res=>{ const im = new Image(); const t = setTimeout(()=>res(false), 8000);
+      im.onload = ()=>{ clearTimeout(t); res(true); }; im.onerror = ()=>{ clearTimeout(t); res(false); }; im.src = url; });
+    okBtn.disabled = false; okBtn.textContent = 'Usar esta imagem';
+    if(!ok){ showToast('Não consegui abrir essa imagem. Use o link direto da foto (que termina em .jpg, .png ou .webp).'); return; }
+    pendingFoto = {url};
+    prev.innerHTML = `<img src="${esc(url)}" alt="">`;
+    delBtn.hidden = false; pickBtn.textContent = 'Trocar foto'; linkRow.hidden = true; linkHint.hidden = true;
   });
   delBtn.addEventListener('click', ()=>{
     pendingFoto = null; prev.innerHTML = '<div class="photo-ph">Sem foto</div>'; delBtn.hidden = true; pickBtn.textContent = 'Tirar ou escolher foto';
@@ -271,7 +296,9 @@ function openProductModal(product){
 async function saveProductPhoto(product, blob){
   const oldPath = product.fotoPath || '';
   let fields = {foto_url:null, foto_path:null}, newPath = '';
-  if(blob){
+  if(blob && blob.url){                       // foto por link: nada vai para o Storage
+    fields = {foto_url: blob.url, foto_path: null};
+  } else if(blob){
     newPath = `${currentUser.id}/products/${product.id}/${Date.now()}.jpg`;
     const {error:upErr} = await sb.storage.from(MEDIA_BUCKET).upload(newPath, blob, {contentType:'image/jpeg'});
     if(upErr) throw upErr;
