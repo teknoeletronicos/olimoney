@@ -313,6 +313,14 @@ document.getElementById('authForm').addEventListener('submit', async e=>{
     const r = await sb.auth.signUp({email:v('authEmail'), password:document.getElementById('authPasswordNew').value,
                                     options:{data:meta, emailRedirectTo: location.origin + location.pathname}});
     if(r.error) throw r.error;
+    /* e-mail que já tem conta: o Supabase finge sucesso (para não revelar quem é cliente) e NÃO manda e-mail. Avisamos claramente. */
+    if(r.data && r.data.user && Array.isArray(r.data.user.identities) && r.data.user.identities.length === 0){
+      const em = v('authEmail');
+      document.getElementById('authPasswordNew').value=''; document.getElementById('authPassword2').value='';
+      setAuthMode('login'); document.getElementById('authEmail').value = em;
+      showAuthMsg('Este e-mail já tem uma conta no OliMoney. Entre com a sua senha. Se esqueceu, use "Esqueci a senha".','err');
+      busy(false); return;
+    }
     document.getElementById('authPasswordNew').value=''; document.getElementById('authPassword2').value='';
     if(r.data.session){ await onAuthed(r.data.session.user); }
     else {
