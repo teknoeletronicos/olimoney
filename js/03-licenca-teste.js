@@ -66,8 +66,8 @@ function daysLeft(){
   if(!license.trialStart) return 0;
   const start = new Date(license.trialStart);
   const now = new Date(todayISO());
-  const used = Math.floor((now-start)/86400000);
-  return Math.max(0, TRIAL_DAYS - used);
+  const used = Math.max(0, Math.floor((now-start)/86400000));   // início no futuro (data gravada em UTC) conta como hoje
+  return Math.min(TRIAL_DAYS, Math.max(0, TRIAL_DAYS - used));
 }
 
 /* plano pago vigente? (sem data = licença antiga, sem prazo) */

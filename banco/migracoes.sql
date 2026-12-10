@@ -197,11 +197,13 @@ end $$;
 -- O navegador do cliente não consegue se dar acesso nem zerar o teste.
 create or replace function public.profiles_protect() returns trigger language plpgsql as $$
 begin
+  if tg_op = 'INSERT' then
+    new.trial_start := (now() at time zone 'America/Belem')::date;   -- sempre a data de Belém (nunca a de UTC, que vira o dia às 21h)
+  end if;
   if auth.uid() is not null then
     if tg_op = 'INSERT' then
       new.licensed := false; new.license_email := null; new.plano := null; new.ciclo := null;
       new.plano_ate := null; new.assinatura_id := null; new.assinatura_status := null;
-      new.trial_start := (now() at time zone 'America/Belem')::date;
     else
       new.trial_start        := old.trial_start;
       new.licensed           := old.licensed;
@@ -225,3 +227,8 @@ create trigger profiles_protect_trg before insert or update on public.profiles
 alter table public.profiles add column if not exists logo text;                -- imagem pequena em formato data URL
 alter table public.products add column if not exists foto_url  text;           -- foto do produto (Storage, bucket order-media, pasta products)
 alter table public.products add column if not exists foto_path text;
+
+-- Teste grátis: o dia vira às 21h no horário de Belém se o banco usar a data em UTC. Corrige o padrão e as contas já criadas.
+alter table public.profiles alter column trial_start set default ((now() at time zone 'America/Belem')::date);
+update public.profiles set trial_start = (now() at time zone 'America/Belem')::date
+  where trial_start > (now() at time zone 'America/Belem')::date;
