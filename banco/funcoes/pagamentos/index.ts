@@ -15,6 +15,7 @@ const PRECOS = {
   profissional: { mensal: 39.99, anual: 399.90 },
 };
 const NOMES = { essencial: 'Essencial', profissional: 'Profissional' };
+const DIAS_ARREPENDIMENTO = 7;   // direito de arrependimento em compra online (CDC, art. 49)
 const DIAS_CARENCIA = 3;   // tolerância depois do vencimento, antes de bloquear
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const cors = {
@@ -93,6 +94,17 @@ export function makeHandler(d) {   // d = { env, fetch, now, db, getUser }  (inj
       await d.db.updateProfile(user.id, { assinatura_status: 'cancelled' });   // o acesso continua até plano_ate
       return json({ ok: true });
     }
+    if (body.acao === 'reembolsar') {
+      const ult = await d.db.latestPayment(user.id);
+      if (!ult) return json({ erro: 'Não encontramos um pagamento para reembolsar.' }, 400);
+      if (ult.estornado_em) return json({ erro: 'Este pagamento já foi reembolsado.' }, 400);
+      if (await d.db.hasRefund(user.id)) return json({ erro: 'O reembolso automático já foi usado nesta conta. Fale com o suporte.' }, 400);
+      const dias = (d.now().getTime() - new Date(ult.criado_em).getTime()) / 86400000;
+      if (dias > DIAS_ARREPENDIMENTO) return json({ erro: `O prazo de ${DIAS_ARREPENDIMENTO} dias para reembolso já passou. Você pode cancelar a assinatura e usar até o fim do período pago.` }, 400);
+      await mp('/v1/payments/' + ult.id + '/refunds', { method: 'POST', body: JSON.stringify({}) });   // devolve o valor total no mesmo meio de pagamento
+      const r = await estornar({ id: ult.id }, { tipo: ult.tipo === 'assin' ? 'assin' : 'avulso', uid: user.id, plano: ult.plano, ciclo: ult.ciclo });
+      return json({ ok: true, resultado: r, valor: ult.valor });
+    }
     return json({ erro: 'Ação desconhecida.' }, 400);
   }
 
@@ -122,8 +134,9 @@ export function makeHandler(d) {   // d = { env, fetch, now, db, getUser }  (inj
   async function estornar(pay, ref) {
     const prof = await d.db.getProfile(ref.uid);
     if (!prof) return 'sem perfil';
+    const marcou = await d.db.markRefunded(String(pay.id));   // registra a devolução (também impede um 2º reembolso automático)
     if (ref.tipo === 'avulso') {
-      if (!(await d.db.markRefunded(String(pay.id)))) return 'estorno já processado ou pagamento desconhecido';
+      if (!marcou) return 'estorno já processado ou pagamento desconhecido';
       const dias = ref.ciclo === 'anual' ? 365 : 30;
       const ate = prof.plano_ate ? addDays(prof.plano_ate, -dias) : null;   // desconta só o período estornado
       if (!ate || ate <= hoje()) return revogar(ref.uid);
@@ -142,13 +155,16 @@ export function makeHandler(d) {   // d = { env, fetch, now, db, getUser }  (inj
     const ref = parseRef(pay.external_reference);
     if (!ref) return 'ignorado';
     if (pay.status === 'refunded' || pay.status === 'charged_back') return estornar(pay, ref);
-    if (ref.tipo !== 'avulso') return 'ignorado';
-    if (pay.status !== 'approved') return 'pagamento ' + pay.status;
+    if (pay.status !== 'approved') return ref.tipo === 'avulso' ? 'pagamento ' + pay.status : 'ignorado';
+    if (ref.tipo === 'assin') {   // o acesso vem do aviso da assinatura; aqui só registra o pagamento (reembolso de 7 dias)
+      await d.db.claimPayment({ id: String(pay.id), user_id: ref.uid, plano: ref.plano, ciclo: ref.ciclo, valor: Number(pay.transaction_amount), metodo: pay.payment_type_id || null, tipo: 'assin' });
+      return 'pagamento da assinatura registrado';
+    }
     const preco = PRECOS[ref.plano][ref.ciclo];
     if (Number(pay.transaction_amount) + 0.005 < preco) return 'valor menor que o plano';
     const prof = await d.db.getProfile(ref.uid);
     if (!prof) return 'sem perfil';
-    const novo = await d.db.claimPayment({ id: String(pay.id), user_id: ref.uid, plano: ref.plano, ciclo: ref.ciclo, valor: Number(pay.transaction_amount), metodo: pay.payment_type_id || null });
+    const novo = await d.db.claimPayment({ id: String(pay.id), user_id: ref.uid, plano: ref.plano, ciclo: ref.ciclo, valor: Number(pay.transaction_amount), metodo: pay.payment_type_id || null, tipo: 'avulso' });
     if (!novo) return 'já processado';
     try {
       const inicio = maxDate(prof.plano_ate, hoje());
@@ -177,7 +193,14 @@ export function makeHandler(d) {   // d = { env, fetch, now, db, getUser }  (inj
     if (tipo === 'subscription_preapproval') r = await aplicarAssinatura(await mp('/preapproval/' + id));
     else if (tipo === 'subscription_authorized_payment') {
       const ap = await mp('/authorized_payments/' + id);
-      if (ap.preapproval_id) r = await aplicarAssinatura(await mp('/preapproval/' + ap.preapproval_id));
+      if (ap.preapproval_id) {
+        const pre = await mp('/preapproval/' + ap.preapproval_id);
+        r = await aplicarAssinatura(pre);
+        const ref = parseRef(pre.external_reference);
+        if (ref && ref.tipo === 'assin' && ap.payment && ap.payment.id && ap.payment.status === 'approved') {   // guarda o pagamento para o reembolso de 7 dias
+          await d.db.claimPayment({ id: String(ap.payment.id), user_id: ref.uid, plano: ref.plano, ciclo: ref.ciclo, valor: Number(ap.transaction_amount || PRECOS[ref.plano][ref.ciclo]), metodo: 'credit_card', tipo: 'assin' });
+        }
+      }
     } else if (tipo === 'payment') r = await aplicarPagamento(await mp('/v1/payments/' + id));
     return json({ ok: true, resultado: r });
   }
@@ -206,6 +229,8 @@ if (typeof Deno !== 'undefined' && Deno.serve) {
       updateProfile: async (uid, f) => { const { error } = await admin.from('profiles').update(f).eq('id', uid); if (error) throw error; },
       claimPayment: async (row) => { const { error } = await admin.from('pagamentos').insert(row); if (!error) return true; if (error.code === '23505') return false; throw error; },
       unclaimPayment: async (id) => { await admin.from('pagamentos').delete().eq('id', id); },
+      latestPayment: async (uid) => (await admin.from('pagamentos').select('*').eq('user_id', uid).order('criado_em', { ascending: false }).limit(1).maybeSingle()).data,
+      hasRefund: async (uid) => { const { data } = await admin.from('pagamentos').select('id').eq('user_id', uid).not('estornado_em', 'is', null).limit(1); return !!(data && data.length); },
       markRefunded: async (id) => { const { data, error } = await admin.from('pagamentos').update({ estornado_em: new Date().toISOString() }).eq('id', id).is('estornado_em', null).select('id'); if (error) throw error; return !!(data && data.length); },
     },
   }));

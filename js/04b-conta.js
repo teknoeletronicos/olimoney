@@ -71,7 +71,8 @@ function renderAccount(){
     <div class="acc-h">Plano e pagamento</div>
     <div class="acc-row"><div><b>${esc(ps.title)}</b><div class="subtle">${esc(ps.text)}</div></div>
       <button class="btn btn-sm btn-primary" data-acc="plans">${ps.active?'Renovar ou mudar de plano':'Escolher plano'}</button></div>
-    ${license.assinaturaStatus==='authorized' ? '<div class="acc-row"><div><b>Assinatura no cartão</b><div class="subtle">A cobrança renova sozinha. Você pode cancelar quando quiser.</div></div><button class="btn btn-sm btn-danger" data-acc="cancel-sub">Cancelar assinatura</button></div>' : ''}
+    ${license.assinaturaStatus==='authorized' ? '<div class="acc-row"><div><b>Assinatura no cartão</b><div class="subtle">A cobrança renova sozinha. Ao cancelar, você continua usando até o fim do período já pago.</div></div><button class="btn btn-sm btn-danger" data-acc="cancel-sub">Cancelar assinatura</button></div>' : ''}
+    <div id="accRefundSlot"></div>
   </div>
 
   <div class="panel acc-sec acc-danger">
@@ -83,6 +84,7 @@ function renderAccount(){
   document.getElementById('accTelLoja').addEventListener('input', e=>{ e.target.value = maskPhone(e.target.value); });
   document.getElementById('accDocumento').addEventListener('input', e=>{ e.target.value = maskDoc(e.target.value); });
   refreshMfaStatus();
+  renderRefundSlot();
 }
 
 async function saveProfileFields(fields){
@@ -247,6 +249,7 @@ document.getElementById('accountRoot').addEventListener('click', async e=>{
   const b = e.target.closest('[data-acc]'); if(!b) return;
   const act = b.dataset.acc, val = id => document.getElementById(id).value.trim();
   try{
+    if(act==='refund'){ refundFlow(); return; }
     if(act==='logo-pick'){ document.getElementById('accLogoInput').click(); return; }
     if(act==='logo-remove'){ await saveLogo(null); return; }
     if(act==='save-person'){

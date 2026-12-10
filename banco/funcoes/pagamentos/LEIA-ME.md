@@ -49,4 +49,5 @@ a tabela `pagamentos` e trava o navegador para o cliente não conseguir se dar a
 - O plano **Essencial** não abre: Celulares, Relatórios, leitor de código de barras, orçamento ao cliente e backup em Excel.
 - Contas antigas já ativadas por código continuam liberadas, sem prazo.
 - Liberar à mão (cortesia/parceria): no SQL Editor, `update public.profiles set licensed = true, plano = 'profissional', plano_ate = '2027-12-31' where id = '<id do usuário>';`
+- **Reembolso pedido pelo cliente:** botão em Minha conta, até 7 dias depois do pagamento, uma vez por conta. O servidor devolve o valor pela API do Mercado Pago, cancela a assinatura e tira o acesso. Passou dos 7 dias: só cancelar (acesso até o fim do período). Para devolver fora do prazo, faça pelo painel do Mercado Pago (o aviso de estorno tira o acesso sozinho).
 - Reembolso/estorno e chargeback: tiram o acesso sozinhos. No Pix/avulso, desconta só o período estornado; na assinatura, cancela as próximas cobranças e remove o plano. Precisa do evento **Pagamentos** marcado no webhook e do `migracoes.sql` rodado (coluna `estornado_em`).

@@ -103,9 +103,51 @@ function cancelSubscriptionFlow(){
   document.getElementById('modalSave').textContent = 'Cancelar assinatura';
   openModal(async ()=>{
     const {data, error} = await sb.functions.invoke(FUNCAO_PAGAMENTO, {body:{acao:'cancelar'}});
-    if(error || (data && data.erro)){ const el = document.getElementById('payErr'); el.textContent = (data && data.erro) || 'Não foi possível cancelar agora. Tente de novo.'; el.style.display='block'; return false; }
+    if(error || (data && data.erro)){ const el = document.getElementById('payErr'); el.textContent = await fnErrorMessage(error, data, 'Não foi possível cancelar agora. Tente de novo.'); el.style.display='block'; return false; }
     await loadProfile(); applyLicenseGate(); if(document.getElementById('view-account').classList.contains('active')) renderAccount();
     showToast('Assinatura cancelada. O acesso continua até o fim do período pago.');
+  });
+}
+
+/* mensagem de erro da função (o servidor devolve {erro: "..."} também nos erros 4xx) */
+async function fnErrorMessage(error, data, fallback){
+  if(data && data.erro) return data.erro;
+  try{ if(error && error.context && error.context.json){ const j = await error.context.json(); if(j && j.erro) return j.erro; } }catch(e){}
+  return fallback;
+}
+
+/* ---------- reembolso em até 7 dias (direito de arrependimento) ---------- */
+const DIAS_ARREPENDIMENTO = 7;
+async function loadRefundOffer(){
+  /* pagamento mais recente que ainda pode ser devolvido (ou null) */
+  try{
+    const {data} = await sb.from('pagamentos').select('*').order('criado_em', {ascending:false}).limit(1);
+    const p = data && data[0]; if(!p || p.estornado_em) return null;
+    const dias = (Date.now() - new Date(p.criado_em).getTime())/86400000;
+    if(dias > DIAS_ARREPENDIMENTO) return null;
+    return {valor:Number(p.valor||0), restam:Math.max(1, Math.ceil(DIAS_ARREPENDIMENTO - dias))};
+  }catch(e){ return null; }
+}
+async function renderRefundSlot(){
+  const slot = document.getElementById('accRefundSlot'); if(!slot) return;
+  const o = await loadRefundOffer();
+  if(!o || !document.getElementById('accRefundSlot')) return;
+  slot.innerHTML = `<div class="acc-row"><div><b>Pedir reembolso</b><div class="subtle">Você tem ${o.restam===1?'1 dia':o.restam+' dias'} para desistir da compra e receber ${fmt(o.valor)} de volta, no mesmo meio de pagamento. O acesso é encerrado.</div></div><button class="btn btn-sm" data-acc="refund">Pedir reembolso</button></div>`;
+  slot.dataset.valor = o.valor;
+}
+function refundFlow(){
+  const slot = document.getElementById('accRefundSlot'), valor = slot ? Number(slot.dataset.valor||0) : 0;
+  document.getElementById('modalTitle').textContent = 'Pedir reembolso';
+  document.getElementById('modalBody').innerHTML = `<p style="margin:0 0 10px;">Você vai receber <b>${fmt(valor)}</b> de volta, no mesmo meio de pagamento usado na compra.</p>
+    <ul class="subtle" style="margin:0 0 10px;padding-left:18px;line-height:1.6;"><li>O acesso ao plano é <b>encerrado agora</b>.</li><li>Se for assinatura, as próximas cobranças também são canceladas.</li><li>No cartão, o valor pode levar até duas faturas para aparecer. No Pix, costuma voltar em poucos dias.</li><li>Seus dados continuam salvos. Você pode assinar de novo quando quiser.</li></ul>
+    <div class="auth-error" id="payErr" role="alert" style="display:none;"></div>`;
+  document.getElementById('modalSave').textContent = 'Confirmar reembolso';
+  openModal(async ()=>{
+    const {data, error} = await sb.functions.invoke(FUNCAO_PAGAMENTO, {body:{acao:'reembolsar'}});
+    if(error || !data || !data.ok){ const el = document.getElementById('payErr'); el.textContent = await fnErrorMessage(error, data, 'Não foi possível pedir o reembolso agora. Tente de novo em instantes.'); el.style.display='block'; return false; }
+    await loadProfile(); applyLicenseGate(); if(document.getElementById('view-account').classList.contains('active')) renderAccount();
+    showToast('Reembolso solicitado. O valor volta no mesmo meio de pagamento.');
+    return true;
   });
 }
 
