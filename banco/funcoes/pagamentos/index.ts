@@ -89,6 +89,13 @@ export function makeHandler(d) {   // d = { env, fetch, now, db, getUser }  (inj
       return json({ url: r.init_point });
     }
 
+    if (body.acao === 'diagnostico') {   // mostra o motivo da recusa (status_detail) de um pagamento SEU
+      const pid = String(body.pagamento || '').replace(/\D/g, '');
+      if (!pid) return json({ erro: 'Informe o número do pagamento.' }, 400);
+      const p = await mp('/v1/payments/' + pid);
+      if (!String(p.external_reference || '').includes(user.id)) return json({ erro: 'Este pagamento não é da sua conta.' }, 403);
+      return json({ id: p.id, status: p.status, status_detail: p.status_detail, metodo: p.payment_method_id, tipo: p.payment_type_id, valor: p.transaction_amount, data: p.date_created });
+    }
     if (body.acao === 'cancelar') {
       const prof = await d.db.getProfile(user.id);
       if (!prof || !prof.assinatura_id) return json({ erro: 'Você não tem assinatura recorrente ativa.' }, 400);
@@ -157,6 +164,7 @@ export function makeHandler(d) {   // d = { env, fetch, now, db, getUser }  (inj
     const ref = parseRef(pay.external_reference);
     if (!ref) return 'ignorado';
     if (pay.status === 'refunded' || pay.status === 'charged_back') return estornar(pay, ref);
+    if (pay.status !== 'approved') console.log('pagamento não aprovado', pay.id, pay.status, pay.status_detail, pay.payment_method_id);   // aparece em Logs
     if (pay.status !== 'approved') return ref.tipo === 'avulso' ? 'pagamento ' + pay.status : 'ignorado';
     if (ref.tipo === 'assin') {   // o acesso vem do aviso da assinatura; aqui só registra o pagamento (reembolso de 7 dias)
       await d.db.claimPayment({ id: String(pay.id), user_id: ref.uid, plano: ref.plano, ciclo: ref.ciclo, valor: Number(pay.transaction_amount), metodo: pay.payment_type_id || null, tipo: 'assin' });
