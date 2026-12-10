@@ -1,16 +1,35 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background:#F3F5F8;font-family:Arial,Helvetica,sans-serif;color:#0D1B2A;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F3F5F8;padding:24px 12px;"><tr><td align="center">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:14px;overflow:hidden;">
-    <tr><td style="background:#0D1B2A;padding:18px 24px;color:#ffffff;font-size:20px;font-weight:bold;">OliMoney</td></tr>
-    <tr><td style="padding:28px 24px 8px;">
-      <h1 style="margin:0 0 12px;font-size:20px;line-height:1.3;">Redefina sua senha</h1>
-      <p style="margin:0 0 22px;font-size:15px;line-height:1.55;color:#333;">Recebemos um pedido para criar uma nova senha. O link vale por pouco tempo.</p>
-      <p style="margin:0 0 22px;"><a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#2F5BFF;color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px;padding:13px 26px;border-radius:10px;">Criar nova senha</a></p>
-      
-      <p style="margin:0 0 6px;font-size:12.5px;line-height:1.5;color:#777;">Se o botão não funcionar, copie e cole este endereço no navegador:<br><span style="word-break:break-all;color:#2F5BFF;">{{ .ConfirmationURL }}</span></p>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>OliMoney</title></head>
+<body style="margin:0;padding:0;background:#EEF1F6;font-family:'Plus Jakarta Sans',Segoe UI,Helvetica,Arial,sans-serif;color:#0D1B2A;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#EEF1F6;">Recebemos um pedido para redefinir a sua senha.&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#EEF1F6" style="background:#EEF1F6;padding:28px 12px;"><tr><td align="center">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
+    <tr><td align="center" style="padding:0 0 18px;">
+      <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+        <td style="padding-right:10px;"><img src="https://olimoney.vercel.app/icons/icon-192.png" width="38" height="38" alt="" style="display:block;border-radius:10px;border:0;"></td>
+        <td style="font-size:22px;font-weight:800;color:#0D1B2A;letter-spacing:-.3px;">OliMoney</td>
+      </tr></table>
     </td></tr>
-    <tr><td style="padding:16px 24px 24px;font-size:12px;color:#999;border-top:1px solid #eee;">Você recebeu este e-mail porque alguém usou o endereço {{ .Email }} no OliMoney. Se não foi você, é só ignorar esta mensagem.</td></tr>
+    <tr><td bgcolor="#ffffff" style="background:#ffffff;border-radius:18px;border:1px solid #E3E8EF;overflow:hidden;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        <tr><td height="6" bgcolor="#2F5BFF" style="background:#2F5BFF;font-size:0;line-height:0;">&nbsp;</td></tr>
+        <tr><td style="padding:34px 32px 30px;">
+          <h1 style="margin:0 0 14px;font-size:24px;line-height:1.25;font-weight:800;color:#0D1B2A;letter-spacing:-.4px;">Vamos criar uma nova senha</h1>
+          <p style="margin:0 0 26px;font-size:15.5px;line-height:1.6;color:#44546A;">Recebemos um pedido para redefinir a senha da sua conta. Clique no botão abaixo e escolha uma senha nova. Por segurança, o link vale por pouco tempo.</p>
+          <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 6px;"><tr>
+            <td align="center" bgcolor="#2F5BFF" style="background:#2F5BFF;border-radius:12px;">
+              <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:15px 34px;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:12px;">Criar nova senha</a>
+            </td></tr></table>
+          
+          <p style="margin:16px 0 0;font-size:13px;line-height:1.5;color:#7A889B;">Não pediu para trocar a senha? Ignore este e-mail: a sua senha atual continua valendo.</p>
+          <div style="border-top:1px solid #E3E8EF;margin:26px 0 16px;"></div>
+          <p style="margin:0;font-size:12.5px;line-height:1.6;color:#7A889B;">O botão não abriu? Copie este endereço e cole no navegador:<br><a href="{{ .ConfirmationURL }}" style="color:#2F5BFF;word-break:break-all;text-decoration:none;">{{ .ConfirmationURL }}</a></p>
+        </td></tr>
+      </table>
+    </td></tr>
+    <tr><td align="center" style="padding:20px 20px 0;font-size:12px;line-height:1.6;color:#7A889B;">
+      Enviado para {{ .Email }}. Se não foi você que pediu, pode ignorar este e-mail com tranquilidade: nada será alterado.<br>
+      <span style="color:#9AA6B6;">OliMoney &middot; gestão para assistência técnica e revenda de celulares</span>
+    </td></tr>
   </table>
 </td></tr></table></body></html>
