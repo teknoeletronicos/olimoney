@@ -71,8 +71,10 @@ export function makeHandler(d) {   // d = { env, fetch, now, db, getUser }  (inj
       if (!site) return json({ erro: 'SITE_URL não configurado no servidor.' }, 500);
       const preco = PRECOS[plano][ciclo], nome = `OliMoney ${NOMES[plano]} (${ciclo === 'anual' ? 'anual' : 'mensal'})`;
       if (modo === 'assinatura') {
+        const mpEmail = String(body.mp_email || '').trim().toLowerCase();
+        if (mpEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mpEmail)) return json({ erro: 'E-mail do Mercado Pago inválido.' }, 400);
         const r = await mp('/preapproval', { method: 'POST', body: JSON.stringify({
-          reason: nome, external_reference: `assin|${user.id}|${plano}|${ciclo}`, payer_email: user.email,
+          reason: nome, external_reference: `assin|${user.id}|${plano}|${ciclo}`, payer_email: mpEmail || user.email,
           auto_recurring: { frequency: ciclo === 'anual' ? 12 : 1, frequency_type: 'months', transaction_amount: preco, currency_id: 'BRL' },
           back_url: `${site}/olimoney.html?assinatura=ok`, status: 'pending',
         }) });

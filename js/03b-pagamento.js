@@ -5,7 +5,7 @@
    Os preços ficam em PLANOS_PRECOS (01-config-estado-utils.js), só para mostrar na tela.
    ============================================================ */
 "use strict";
-const planPick = { plano: 'profissional', ciclo: 'mensal', modo: 'assinatura' };
+const planPick = { plano: 'profissional', ciclo: 'mensal', modo: 'assinatura', mpEmail: '' };
 try{ const q = new URLSearchParams(location.search).get('plano'); if(PLANOS_PRECOS[q]) planPick.plano = q; }catch(e){}
 
 const PLAN_FEATURES = {
@@ -36,6 +36,7 @@ function planPickerHtml(){
       <label class="pp-mode${sel.modo==='assinatura'?' on':''}"><input type="radio" name="ppModo" value="assinatura" ${sel.modo==='assinatura'?'checked':''}><span><b>Cartão de crédito</b><small>Renova sozinho${sel.ciclo==='anual'?' todo ano':' todo mês'}. Cancele quando quiser.</small></span></label>
       <label class="pp-mode${sel.modo==='avulso'?' on':''}"><input type="radio" name="ppModo" value="avulso" ${sel.modo==='avulso'?'checked':''}><span><b>Pix, boleto ou cartão</b><small>Paga só ${sel.ciclo==='anual'?'1 ano':'1 mês'}, sem renovação automática. Você renova quando quiser.</small></span></label>
     </div>
+    ${sel.modo==='assinatura'?`<div class="pp-mpmail"><label for="ppMpEmail"><b>E-mail da sua conta do Mercado Pago</b></label><input id="ppMpEmail" type="email" inputmode="email" autocomplete="email" placeholder="${esc((currentUser&&currentUser.email)||'seu@email.com')}" value="${esc(sel.mpEmail||'')}"><small>Para pagar no cartão, use o e-mail com que você entra no Mercado Pago. Se for o mesmo do OliMoney, deixe em branco.</small></div>`:''}
     <div class="pp-note">Pagamento seguro pelo Mercado Pago. ${sel.ciclo==='anual'?`No anual você economiza ${eco} no Profissional.`:''}</div>
   </div>`;
 }
@@ -50,11 +51,12 @@ function mountPlanPicker(el){
     if(c){ planPick.ciclo = c.dataset.ppCiclo; draw(); }
     else if(p){ planPick.plano = p.dataset.ppPlano; draw(); }
   });
+  el.addEventListener('input', e=>{ if(e.target.id==='ppMpEmail') planPick.mpEmail = e.target.value.trim(); });
   el.addEventListener('change', e=>{ if(e.target.name==='ppModo'){ planPick.modo = e.target.value; draw(); } });
 }
 
 async function startCheckout(){
-  const {data, error} = await sb.functions.invoke(FUNCAO_PAGAMENTO, {body: {acao:'checkout', plano:planPick.plano, ciclo:planPick.ciclo, modo:planPick.modo}});
+  const {data, error} = await sb.functions.invoke(FUNCAO_PAGAMENTO, {body: {acao:'checkout', plano:planPick.plano, ciclo:planPick.ciclo, modo:planPick.modo, mp_email: planPick.modo==='assinatura' ? planPick.mpEmail : ''}});
   if(error || !data || !data.url){
     let msg = 'Não foi possível abrir o pagamento agora. Tente de novo em instantes.';
     try{ if(error && error.context && error.context.json){ const j = await error.context.json(); if(j && j.erro) msg = j.erro; } }catch(e){}
