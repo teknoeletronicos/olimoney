@@ -23,6 +23,20 @@ const PELICULA_SEED = [
   {nome:'iPhone 15 / 16',         modelos:['iPhone 15','iPhone 15 Pro','iPhone 16'], nota:'Confira a ilha dinâmica e a borda antes de vender.'}
 ].map((g,i)=>Object.assign({id:'seed'+i, sugerida:true}, g));
 
+
+/* Samsung linha A. Grupos com mais de um modelo só onde anúncios de várias lojas concordam;
+   os demais ficam sozinhos (a busca acha, mas sem afirmar compatibilidade). Confirme com o aparelho. */
+const PELICULA_SEED_SAMSUNG = [
+  {nome:'Galaxy A15 / A24 / A25 / M15', modelos:['Galaxy A15','Galaxy A15 5G','Galaxy A24','Galaxy A25','Galaxy A25 5G','Galaxy M15'], nota:'Tela de 6,5". Anúncios de várias lojas listam estes modelos juntos.'},
+  {nome:'Galaxy A05 / A05s',            modelos:['Galaxy A05','Galaxy A05s'], nota:'Anúncios também pareiam com o Redmi 13C.'},
+  {nome:'Galaxy A04 / A04s',            modelos:['Galaxy A04','Galaxy A04s'], nota:''},
+  {nome:'Galaxy A03',                   modelos:['Galaxy A03'], nota:'Inclui a versão A035.'}
+].concat(['A02','A02s','A03s','A04e','A06','A07','A10','A10s','A11','A12','A13','A13 5G','A14','A14 5G','A16','A17','A20','A21s','A22','A23',
+  'A26','A30','A31','A32','A33','A34','A35','A36','A37','A50','A51','A52','A53','A54','A55','A56','A57','A71','A72','A73'
+].map(m=>({nome:'Galaxy '+m, modelos:['Galaxy '+m], nota:'Sem outros modelos confirmados: confira com o aparelho.'})));
+
+const PELICULA_SEEDS = PELICULA_SEED.concat(PELICULA_SEED_SAMSUNG.map((g,i)=>Object.assign({id:'sam'+i, sugerida:true}, g)));
+const PELICULA_SEED_V = 2;   // sobe quando entram grupos novos na lista inicial
 let peliculaGrupos = null;   // lista atual
 
 function peliculaNorm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim(); }
@@ -31,17 +45,30 @@ function loadPeliculaGrupos(){
   if(peliculaGrupos) return peliculaGrupos;
   let list = profile && Array.isArray(profile.pelicula_grupos) ? profile.pelicula_grupos : null;
   if(!list){ try{ const raw = JSON.parse(localStorage.getItem(PELICULA_LS)||'null'); if(Array.isArray(raw)) list = raw; }catch(e){} }
-  peliculaGrupos = list ? list.map(g=>Object.assign({}, g)) : PELICULA_SEED.map(g=>Object.assign({}, g, {modelos:g.modelos.slice()}));
+  if(!list){
+    peliculaGrupos = PELICULA_SEEDS.map(g=>Object.assign({}, g, {modelos:g.modelos.slice()}));
+    return peliculaGrupos;
+  }
+  const meta = list.find(g=>g.id==='_meta');
+  peliculaGrupos = list.filter(g=>g.id!=='_meta').map(g=>Object.assign({}, g));
+  if(!meta || meta.v < PELICULA_SEED_V){
+    /* lista inicial ganhou grupos novos: acrescenta só os que ainda não existem (nunca mexe nos seus) */
+    const have = new Set(peliculaGrupos.map(g=>g.id));
+    const haveNames = new Set(peliculaGrupos.map(g=>peliculaNorm(g.nome)));
+    PELICULA_SEEDS.forEach(g=>{ if(!have.has(g.id) && !haveNames.has(peliculaNorm(g.nome)) && (meta || !g.id.startsWith('seed'))) peliculaGrupos.push(Object.assign({}, g, {modelos:g.modelos.slice()})); });
+    if(meta || list.length) setTimeout(()=>{ savePeliculaGrupos(); }, 0);
+  }
   return peliculaGrupos;
 }
 function resetPeliculaCache(){ peliculaGrupos = null; }
 
 async function savePeliculaGrupos(){
-  try{ localStorage.setItem(PELICULA_LS, JSON.stringify(peliculaGrupos)); }catch(e){}
+  const out = peliculaGrupos.concat([{id:'_meta', v:PELICULA_SEED_V}]);
+  try{ localStorage.setItem(PELICULA_LS, JSON.stringify(out)); }catch(e){}
   try{
-    const {error} = await sb.from('profiles').update({pelicula_grupos: peliculaGrupos}).eq('id', currentUser.id);
+    const {error} = await sb.from('profiles').update({pelicula_grupos: out}).eq('id', currentUser.id);
     if(error) throw error;
-    if(profile) profile.pelicula_grupos = peliculaGrupos;
+    if(profile) profile.pelicula_grupos = out;
   }catch(e){
     showToast('Salvo só neste aparelho. Para salvar na conta, rode a linha de películas do migracoes.sql no Supabase.');
   }
@@ -50,8 +77,9 @@ async function savePeliculaGrupos(){
 /* produtos do estoque que parecem película e citam um modelo do grupo.
    Vale o modelo MAIS LONGO citado no nome ("iPhone 11 Pro Max" não cai no grupo do "iPhone 11"). */
 function peliculaStock(g){
-  const all = []; loadPeliculaGrupos().forEach(x=>x.modelos.forEach(m=>{ const n = peliculaNorm(m); if(n) all.push(n); }));
-  const mine = g.modelos.map(peliculaNorm).filter(Boolean);
+  const keys = m=>{ const n = peliculaNorm(m); return !n ? [] : n.startsWith('galaxy ') ? [n, n.slice(7)] : [n]; };   // "Galaxy A15" também vale como "A15"
+  const all = []; loadPeliculaGrupos().forEach(x=>x.modelos.forEach(m=>keys(m).forEach(k=>all.push(k))));
+  const mine = [].concat.apply([], g.modelos.map(keys));
   return state.products.filter(p=>{
     const hay = ' ' + peliculaNorm([p.nome,p.categoria,p.marca,p.modelo].join(' ')) + ' ';
     if(!/ pelicula | peliculas | hidrogel | vidro | ceramica /.test(hay)) return false;
