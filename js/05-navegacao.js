@@ -3,7 +3,7 @@
    Troca de abas (views), menu lateral e auto-ocultar no mobile.
    ============================================================ */
 "use strict";
-const views = ['dashboard','orders','clients','devices','stock','cash','expenses','history','reports','prices','account'];
+const views = ['dashboard','orders','clients','devices','stock','peliculas','cash','expenses','history','reports','prices','account'];
 const titles = {
   dashboard:["Painel","Visão geral do seu negócio"],
   orders:["Ordens de Serviço","Acompanhe os reparos em andamento"],
@@ -12,6 +12,7 @@ const titles = {
   cash:["Caixa do dia","Fechamento e conferência da gaveta"],
   reports:["Relatórios","O que mais dá lucro na sua loja"],
   stock:["Estoque","Produtos, peças e preços"],
+  peliculas:["Películas","Descubra qual película serve em cada celular"],
   expenses:["Gastos","Despesas operacionais do negócio"],
   history:["Histórico","Todas as movimentações financeiras"],
   prices:["Orçamento por Fornecedor","Consulte preços de peças e calcule orçamentos"],
@@ -27,7 +28,7 @@ function setView(v){
   document.querySelectorAll('.navlink[data-view], .more-item[data-view]').forEach(a=>{
     a.classList.toggle('active', a.dataset.view===v);
   });
-  const moreViews = ['devices','cash','expenses','history','reports','prices','account'];
+  const moreViews = ['peliculas','devices','cash','expenses','history','reports','prices','account'];
   const nm = document.getElementById('navMore'); if(nm) nm.classList.toggle('active', moreViews.includes(v));
   closeMoreSheet();
   document.getElementById('pageTitle').textContent = titles[v][0];
@@ -35,6 +36,7 @@ function setView(v){
   if(v==='dashboard') renderDashboard();
   if(v==='orders') renderOrders();
   if(v==='stock') renderStock();
+  if(v==='peliculas') renderPeliculas();
   if(v==='expenses') renderExpenses();
   if(v==='history') renderHistory();
   if(v==='clients') renderClients();

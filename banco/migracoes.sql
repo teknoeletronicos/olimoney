@@ -233,3 +233,6 @@ alter table public.products add column if not exists foto_path text;
 alter table public.profiles alter column trial_start set default ((now() at time zone 'America/Belem')::date);
 update public.profiles set trial_start = (now() at time zone 'America/Belem')::date
   where trial_start > (now() at time zone 'America/Belem')::date;
+
+-- Películas: grupos de compatibilidade da loja (lista editável)
+alter table public.profiles add column if not exists pelicula_grupos jsonb;

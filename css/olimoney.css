@@ -1011,6 +1011,7 @@ button.dev-icon{border:0;cursor:pointer}
   nav.navlist .navlink.active{background:rgba(47,91,255,.24); box-shadow:none; color:#fff;}
   nav.navlist .navlink.active svg{stroke:#8FA8FF;}
   /* na barra ficam: Painel, Ordens, Clientes, Estoque e Mais; o resto vai para a folha */
+  nav.navlist .navlink[data-view="peliculas"],
   nav.navlist .navlink[data-view="devices"],
   nav.navlist .navlink[data-view="cash"],
   nav.navlist .navlink[data-view="expenses"],
@@ -1045,3 +1046,15 @@ button.dev-icon{border:0;cursor:pointer}
 }
 @keyframes moreUp{from{transform:translateY(24px); opacity:.4;}to{transform:none; opacity:1;}}
 @media (prefers-reduced-motion:reduce){.more-panel{animation:none;}}
+
+/* Películas */
+.pel-list{display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:12px;}
+.pel-card{background:var(--surface,#fff); border:1px solid var(--line,#e3e8ef); border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:9px;}
+.pel-head{display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:15px;}
+.pel-chips{display:flex; flex-wrap:wrap; gap:6px;}
+.pel-chip{padding:4px 10px; border-radius:999px; background:var(--surface-2,#f3f6fa); border:1px solid var(--line,#e3e8ef); font-size:13px;}
+.pel-chip.pel-hit{background:rgba(47,91,255,.14); border-color:rgba(47,91,255,.55); font-weight:700;}
+.pel-stock{display:flex; flex-direction:column; gap:4px; font-size:13px;}
+.pel-zero{color:#b3261e;}
+.pel-actions{display:flex; gap:8px; margin-top:auto; padding-top:4px;}
+.pel-aviso{margin-bottom:12px; font-size:13px; padding:10px 12px; border-radius:10px; background:#fff8e6; border:1px solid #f0dca0; color:#6b5200;}

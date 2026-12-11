@@ -115,6 +115,7 @@
       <a class="navlink" data-view="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg><span>Clientes</span></a>
       <a class="navlink" data-view="devices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><span>Celulares</span></a>
       <a class="navlink" data-view="stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8L12 3 3 8l9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg><span>Estoque</span></a>
+      <a class="navlink" data-view="peliculas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg><span>Películas</span></a>
       <a class="navlink" data-view="cash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/></svg><span>Caixa do dia</span></a>
       <a class="navlink" data-view="expenses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg><span>Gastos</span></a>
       <a class="navlink" data-view="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><span>Histórico</span></a>
@@ -144,6 +145,7 @@
         <a class="more-item" data-view="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><span>Histórico</span></a>
         <a class="more-item" data-view="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Relatórios</span></a>
         <a class="more-item" data-view="prices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1v22M17 5H9.5a4 4 0 0 0 0 8h5a4 4 0 0 1 0 8H6"/></svg><span>Tabela de Preços</span></a>
+        <a class="more-item" data-view="peliculas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg><span>Películas</span></a>
         <a class="more-item" data-view="account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Minha conta</span></a>
       </div>
     </div>
@@ -499,6 +501,16 @@
       <!-- MINHA CONTA -->
       <section class="view" id="view-account"><div id="accountRoot"></div></section>
 
+      <section class="view" id="view-peliculas"><div id="peliculasRoot">
+        <div class="toolbar os-toolbar">
+          <div class="field os-search"><input class="search-input" type="text" id="pelSearch" placeholder="Digite o modelo do celular (ex: iPhone 11, Galaxy A15)..." autocomplete="off"></div>
+          <button class="btn btn-primary" id="pelAdd">Novo grupo</button>
+        </div>
+        <div class="subtle" id="pelCount" style="margin:2px 2px 10px;"></div>
+        <div class="callout pel-aviso">A lista inicial é uma <b>sugestão</b> feita pelo tamanho da tela. Confira com o aparelho antes de vender e toque em <b>Confirmar</b> nos grupos que estiverem certos.</div>
+        <div id="pelList" class="pel-list"></div>
+      </div></section>
+
       <section class="view" id="view-prices">
         <!-- Guia rápido: a ordem certa para usar a tela -->
         <div class="howto" id="howtoBox">
@@ -705,6 +717,7 @@
 <script src="js/14-modal.js"></script>
 <script src="js/15-caixa.js"></script>
 <script src="js/16-clientes.js"></script>
+<script src="js/16b-peliculas.js"></script>
 <script src="js/21-celulares.js"></script>
 <script src="js/21b-celulares-venda.js"></script>
 <script src="js/21c-celulares-fotos.js"></script>
