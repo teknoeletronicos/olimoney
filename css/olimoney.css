@@ -980,3 +980,68 @@ button.dev-icon{border:0;cursor:pointer}
 .pp-mpmail label{font-size:12.5px}
 .pp-mpmail input{padding:9px 11px;border:1px solid var(--border,#d8dde3);border-radius:8px;font:inherit;font-size:14px;background:var(--surface,#fff);color:inherit}
 .pp-mpmail small{font-size:11.5px;color:var(--muted);line-height:1.4}
+
+/* =====================================================================
+   CELULAR: barra de navegação fixa embaixo (polegar alcança) + "Mais"
+   ===================================================================== */
+.nav-more,.more-sheet{display:none;}
+@media (max-width:860px){
+  /* topo vira só uma faixa com a marca e os botões de conta/sair */
+  .sidebar{position:sticky; top:0; transform:none !important; overflow:visible; padding:8px 14px; gap:8px;}
+  .brand-mark{width:26px; height:26px; flex:0 0 26px;}
+  .brand-mark svg{width:15px; height:15px;}
+  .brand-name{font-size:16px;}
+  .side-logout-mobile{width:38px; height:38px;}
+  .side-logout-mobile svg{width:18px; height:18px;}
+  #accountBtnMobile{margin-left:auto;}
+  .side-logout-mobile + .side-logout-mobile{margin-left:0;}
+
+  nav.navlist{
+    position:fixed; left:0; right:0; bottom:0; z-index:50; flex-direction:row; justify-content:space-around; gap:0;
+    background:#0D1B2A; border-top:1px solid rgba(232,238,246,.12);
+    padding:4px 4px calc(4px + env(safe-area-inset-bottom));
+    box-shadow:0 -6px 20px -10px rgba(0,0,0,.45);
+  }
+  nav.navlist .navlink{
+    flex:1 1 0; min-width:0; flex-direction:column; justify-content:center; gap:3px;
+    min-height:54px; padding:6px 2px; border-radius:10px; font-size:11px; font-weight:600; text-align:center;
+  }
+  nav.navlist .navlink span{display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  nav.navlist .navlink svg{width:23px; height:23px; flex:0 0 23px;}
+  nav.navlist .navlink.active{background:rgba(47,91,255,.24); box-shadow:none; color:#fff;}
+  nav.navlist .navlink.active svg{stroke:#8FA8FF;}
+  /* na barra ficam: Painel, Ordens, Clientes, Estoque e Mais; o resto vai para a folha */
+  nav.navlist .navlink[data-view="devices"],
+  nav.navlist .navlink[data-view="cash"],
+  nav.navlist .navlink[data-view="expenses"],
+  nav.navlist .navlink[data-view="history"],
+  nav.navlist .navlink[data-view="reports"],
+  nav.navlist .navlink[data-view="prices"]{display:none;}
+  nav.navlist .navlink[data-view="orders"] span{font-size:0;}
+  nav.navlist .navlink[data-view="orders"] span::after{content:'Ordens'; font-size:11px;}
+  .nav-more{display:flex;}
+
+  .main{padding-bottom:calc(76px + env(safe-area-inset-bottom));}
+  #toast{bottom:calc(86px + env(safe-area-inset-bottom));}
+  .admin-panel{bottom:calc(86px + env(safe-area-inset-bottom));}
+
+  .more-sheet{display:block; position:fixed; inset:0; z-index:19;}
+  .more-sheet[hidden]{display:none;}
+  .more-backdrop{position:absolute; inset:0; background:rgba(8,16,26,.55);}
+  .more-panel{
+    position:absolute; left:0; right:0; bottom:0; background:#fff; border-radius:18px 18px 0 0;
+    padding:8px 14px calc(78px + env(safe-area-inset-bottom)); box-shadow:0 -10px 30px rgba(0,0,0,.25);
+    animation:moreUp .18s ease-out;
+  }
+  .more-grip{width:38px; height:4px; border-radius:4px; background:#cfd6df; margin:2px auto 12px;}
+  .more-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:8px;}
+  .more-item{
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; text-align:center;
+    min-height:84px; padding:10px 4px; border-radius:12px; background:var(--surface-2,#f3f6fa); color:var(--ink);
+    font-size:12.5px; font-weight:600; text-decoration:none; cursor:pointer; border:1px solid var(--line,#e3e8ef);
+  }
+  .more-item svg{width:26px; height:26px; color:var(--copper,#2F5BFF);}
+  .more-item.active{background:rgba(47,91,255,.1); border-color:rgba(47,91,255,.4);}
+}
+@keyframes moreUp{from{transform:translateY(24px); opacity:.4;}to{transform:none; opacity:1;}}
+@media (prefers-reduced-motion:reduce){.more-panel{animation:none;}}

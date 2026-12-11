@@ -24,9 +24,12 @@ function setView(v){
   views.forEach(id=>{
     document.getElementById('view-'+id).classList.toggle('active', id===v);
   });
-  document.querySelectorAll('.navlink[data-view]').forEach(a=>{
+  document.querySelectorAll('.navlink[data-view], .more-item[data-view]').forEach(a=>{
     a.classList.toggle('active', a.dataset.view===v);
   });
+  const moreViews = ['devices','cash','expenses','history','reports','prices','account'];
+  const nm = document.getElementById('navMore'); if(nm) nm.classList.toggle('active', moreViews.includes(v));
+  closeMoreSheet();
   document.getElementById('pageTitle').textContent = titles[v][0];
   document.getElementById('pageSub').textContent = titles[v][1];
   if(v==='dashboard') renderDashboard();
@@ -50,3 +53,17 @@ document.addEventListener('click', e=>{
   const a = e.target.closest('a[data-view]');
   if(a && !a.closest('#navlist')){ e.preventDefault(); setView(a.dataset.view); }
 });
+
+/* celular: botão "Mais" abre a folha com as outras telas */
+function closeMoreSheet(){
+  const s = document.getElementById('moreSheet'), b = document.getElementById('navMore');
+  if(s) s.hidden = true; if(b) b.setAttribute('aria-expanded','false');
+}
+function toggleMoreSheet(){
+  const s = document.getElementById('moreSheet'), b = document.getElementById('navMore');
+  s.hidden = !s.hidden; b.setAttribute('aria-expanded', String(!s.hidden));
+}
+document.getElementById('navMore').addEventListener('click', toggleMoreSheet);
+document.getElementById('navMore').addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggleMoreSheet(); } });
+document.getElementById('moreBackdrop').addEventListener('click', closeMoreSheet);
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeMoreSheet(); });
