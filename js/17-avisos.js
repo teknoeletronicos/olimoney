@@ -52,13 +52,14 @@ function renderAlerts(){
   const panel = document.getElementById('alertsPanel');
   if(!panel) return;
   const alerts = buildAlerts();
+  updateBell(alerts);
   if(!alerts.length){
     panel.innerHTML = `<div class="alerts-head"><b>Tudo em dia</b><span class="subtle">Nenhum aviso por enquanto.</span></div>`;
-    panel.className = 'panel alerts-panel alerts-ok';
+    panel.className = 'panel alerts-panel alerts-ok' + (alertsOpen?' open':'');
     return;
   }
-  panel.className = 'panel alerts-panel';
-  const shown = alerts.slice(0, 8);
+  panel.className = 'panel alerts-panel' + (alertsOpen?' open':'');
+  const shown = alerts.slice(0, 20);
   panel.innerHTML = `<div class="alerts-head"><b>Precisa de atenção</b><span class="subtle">${alerts.length} aviso(s)</span></div>` +
     shown.map((a,i)=>{
       const wa = a.whats && a.order ? whatsappLink(a.order) : '';
@@ -74,7 +75,29 @@ function renderAlerts(){
         </span></div>`;
     }).join('') + (alerts.length>shown.length?`<div class="subtle" style="padding:8px 4px;">+ ${alerts.length-shown.length} aviso(s) menos urgentes</div>`:'');
 }
+/* sino de avisos: contador no canto e lista que abre sobre a tela */
+let alertsOpen = false;
+function updateBell(alerts){
+  const n = alerts.length, worst = n ? alerts[0].level : '';
+  ['bellBadge','bellBadgeMobile'].forEach(id=>{
+    const b = document.getElementById(id); if(!b) return;
+    b.hidden = !n; b.textContent = n>99 ? '99+' : String(n); b.className = 'bell-badge' + (worst ? ' bell-'+worst : '');
+  });
+  ['bellBtn','bellBtnMobile'].forEach(id=>{ const b = document.getElementById(id); if(b) b.setAttribute('aria-label', n ? 'Avisos ('+n+')' : 'Avisos'); });
+}
+function setAlertsOpen(open){
+  alertsOpen = open;
+  document.getElementById('alertsPanel').classList.toggle('open', open);
+  document.getElementById('alertsBackdrop').classList.toggle('open', open);
+  ['bellBtn','bellBtnMobile'].forEach(id=>{ const b = document.getElementById(id); if(b) b.setAttribute('aria-expanded', String(open)); });
+}
+function closeAlerts(){ setAlertsOpen(false); }
+['bellBtn','bellBtnMobile'].forEach(id=>document.getElementById(id).addEventListener('click', e=>{ e.stopPropagation(); setAlertsOpen(!alertsOpen); }));
+document.getElementById('alertsBackdrop').addEventListener('click', closeAlerts);
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeAlerts(); });
+
 document.getElementById('alertsPanel').addEventListener('click', e=>{
+  if(e.target.closest('[data-alert-os],[data-alert-go],[data-alert-backup],a.btn')) setTimeout(closeAlerts, 0);
   const os = e.target.closest('[data-alert-os]');
   if(os){ const o = state.orders.find(x=>x.id===os.dataset.alertOs); if(o) openOrderModal(o); return; }
   const go = e.target.closest('[data-alert-go]'); if(go) return setView(go.dataset.alertGo);

@@ -123,6 +123,7 @@
       <a class="navlink" data-view="prices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1v22M17 5H9.5a4 4 0 0 0 0 8h5a4 4 0 0 1 0 8H6"/></svg><span>Tabela de Preços</span></a>
       <a class="navlink nav-more" id="navMore" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg><span>Mais</span></a>
     </nav>
+    <button class="side-logout-mobile bell-btn bell-mobile" id="bellBtnMobile" aria-label="Avisos" aria-haspopup="dialog" title="Avisos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="bell-badge" id="bellBadgeMobile" hidden>0</span></button>
     <button class="side-logout-mobile" id="accountBtnMobile" title="Minha conta" aria-label="Minha conta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button>
     <button class="side-logout-mobile" id="logoutBtnMobile" title="Sair da conta" aria-label="Sair da conta">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
@@ -134,6 +135,9 @@
       <a class="side-logout" id="logoutBtn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg> Sair</a>
     </div>
   </aside>
+  <div class="alerts-backdrop" id="alertsBackdrop"></div>
+  <div class="panel alerts-panel" id="alertsPanel" role="dialog" aria-label="Avisos"></div>
+
   <div class="more-sheet" id="moreSheet" hidden>
     <div class="more-backdrop" id="moreBackdrop"></div>
     <div class="more-panel" role="menu" aria-label="Mais opções">
@@ -162,7 +166,7 @@
         <h1 class="page-title" id="pageTitle">Painel</h1>
         <div class="page-sub" id="pageSub">Visão geral do seu negócio</div>
       </div>
-      <div id="topbarActions"></div>
+      <div class="topbar-end"><div id="topbarActions"></div><button class="bell-btn" id="bellBtn" aria-label="Avisos" aria-haspopup="dialog" title="Avisos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="bell-badge" id="bellBadge" hidden>0</span></button></div>
     </div>
 
     <div class="content">
@@ -178,8 +182,6 @@
           <button class="btn" id="btnInstall">Instalar como app</button>
           <button class="btn" id="btnBackup">Backup dos dados</button>
         </div>
-        <div class="panel alerts-panel" id="alertsPanel"></div>
-
         <div class="kpi-row">
           <div class="kpi k-revenue">
             <div class="kpi-label">Faturamento</div>

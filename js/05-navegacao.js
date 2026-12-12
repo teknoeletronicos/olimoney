@@ -31,6 +31,7 @@ function setView(v){
   const moreViews = ['peliculas','devices','cash','expenses','history','reports','prices','account'];
   const nm = document.getElementById('navMore'); if(nm) nm.classList.toggle('active', moreViews.includes(v));
   closeMoreSheet();
+  if(typeof closeAlerts==='function') closeAlerts();
   document.getElementById('pageTitle').textContent = titles[v][0];
   document.getElementById('pageSub').textContent = titles[v][1];
   if(v==='dashboard') renderDashboard();
