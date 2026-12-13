@@ -25,6 +25,8 @@ async function loadProfile(){
     }
     data = await fillProfileFromSignup(data);
     profile = data;
+    if(typeof resetPixCache==="function") resetPixCache();
+    if(typeof resetPeliculaCache==="function") resetPeliculaCache();
     license.trialStart = data.trial_start;
     license.licensed = !!data.licensed;
     license.email = data.license_email || '';

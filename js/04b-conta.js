@@ -57,6 +57,8 @@ function renderAccount(){
     <div class="acc-actions"><button class="btn btn-primary" data-acc="save-business">Salvar dados do negócio</button></div>
   </div>
 
+  ${pixAccountHtml()}
+
   <div class="panel acc-sec">
     <div class="acc-h">Segurança</div>
     <div class="acc-row"><div><b>E-mail de acesso</b><div class="subtle">${esc(u.email||'')}</div></div><button class="btn btn-sm" data-acc="email">Alterar e-mail</button></div>
@@ -85,6 +87,7 @@ function renderAccount(){
   document.getElementById('accDocumento').addEventListener('input', e=>{ e.target.value = maskDoc(e.target.value); });
   refreshMfaStatus();
   renderRefundSlot();
+  pixAccountBind(document.getElementById('accountRoot'));
 }
 
 async function saveProfileFields(fields){

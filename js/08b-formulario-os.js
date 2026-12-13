@@ -107,6 +107,7 @@ function openOrderModal(orderOrPrefill, forceNew){
             <div class="field"><label for="f_dataPagamento">Data do pagamento</label><input id="f_dataPagamento" type="date" value="${order.dataPagamento||todayISO()}"></div>
             <div class="field"><label for="f_forma">Forma de pagamento</label><select id="f_forma"><option value="">Não informada</option>${PAY_METHODS.map(p=>`<option ${order.formaPagamento===p?'selected':''}>${p}</option>`).join('')}</select></div>
           </div>
+          <div id="osPixHost" style="display:none;"></div>
         </div>
 
         <div class="os-block">
@@ -202,9 +203,19 @@ function openOrderModal(orderOrPrefill, forceNew){
     showToast('Dados do cliente preenchidos da última OS');
   });
 
+  let osPix = null;
+  const syncOsPix = ()=>{
+    const on = document.getElementById('f_pago').checked && document.getElementById('f_forma').value==='Pix';
+    const host = document.getElementById('osPixHost');
+    host.style.display = on ? '' : 'none';
+    if(on){ if(!osPix) osPix = pixBox(host, ()=>Number(document.getElementById('f_valor').value||0)); else osPix.refresh(); }
+  };
   document.getElementById('f_pago').addEventListener('change', function(){
     document.getElementById('wrap_dataPagamento').style.display = this.checked ? '' : 'none';
+    syncOsPix();
   });
+  document.getElementById('f_forma').addEventListener('change', syncOsPix);
+  document.getElementById('f_valor').addEventListener('input', ()=>{ if(osPix && document.getElementById('osPixHost').style.display!=='none') osPix.refresh(); });
   document.getElementById('f_retornouGarantia').addEventListener('change', function(){
     document.getElementById('wrap_dataRetorno').style.display = this.checked ? '' : 'none';
   });

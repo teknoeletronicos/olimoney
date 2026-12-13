@@ -20,6 +20,7 @@ function openSellModal(d){
     </div>
     <div class="field"><label>Forma de pagamento</label>
       <div class="chip-row" id="s_formaChips" style="margin-top:0;">${PAY_METHODS.map(p=>`<button type="button" class="chip ${p===forma?'chip-on':''}" data-forma="${p}">${p}</button>`).join('')}</div></div>
+    <div id="s_pixHost" style="display:${forma==='Pix'?'':'none'};margin-bottom:10px;"></div>
     <div class="field" id="s_taxaWrap" style="display:${forma==='Cartão'?'':'none'};"><label for="s_taxa">Taxa da maquininha (R$)</label><input id="s_taxa" type="number" step="0.01" min="0" inputmode="decimal" value="${d.taxaMaquina||0}"><div class="subtle">Entra como custo e reduz o lucro.</div></div>
     <div class="os-row">
       <div class="field"><label for="s_nome">Nome do comprador</label><input id="s_nome" value="${esc(d.compradorNome||'')}"></div>
@@ -30,16 +31,22 @@ function openSellModal(d){
     <div class="os-profit" id="s_profit"></div>
     <label class="checkbox-row os-check"><input type="checkbox" id="s_print" checked><span><b>Imprimir o termo de venda e garantia</b></span></label>`;
   const $ = id => document.getElementById(id);
+  let pixCtl = null;
   const upd = ()=>{
     const price = Number($('s_preco').value||0), taxa = forma==='Cartão' ? Number($('s_taxa').value||0) : 0;
     const lucro = price - deviceTotalCost(d) - taxa;
+    if(pixCtl && forma==='Pix') pixCtl.refresh();
     $('s_profit').innerHTML = `Lucro desta venda: <b style="color:${lucro<0?'var(--red)':'var(--teal)'};">${fmt(lucro)}</b> <span class="subtle">${price>0?`(${(lucro/price*100).toFixed(0)}% do valor)`:''}</span>`;
   };
   ['s_preco','s_taxa'].forEach(id=>$(id).addEventListener('input', upd)); upd();
+  if(forma==='Pix') pixCtl = pixBox($('s_pixHost'), ()=>Number($('s_preco').value||0));
   $('s_formaChips').addEventListener('click', e=>{
     const b = e.target.closest('[data-forma]'); if(!b) return;
     forma = b.dataset.forma; document.querySelectorAll('#s_formaChips .chip').forEach(c=>c.classList.toggle('chip-on', c===b));
-    $('s_taxaWrap').style.display = forma==='Cartão' ? '' : 'none'; upd();
+    $('s_taxaWrap').style.display = forma==='Cartão' ? '' : 'none';
+    $('s_pixHost').style.display = forma==='Pix' ? '' : 'none';
+    if(forma==='Pix' && !pixCtl) pixCtl = pixBox($('s_pixHost'), ()=>Number($('s_preco').value||0));
+    upd();
   });
   $('s_garChips').addEventListener('click', e=>{
     const b = e.target.closest('[data-gar]'); if(!b) return;

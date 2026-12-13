@@ -236,3 +236,6 @@ update public.profiles set trial_start = (now() at time zone 'America/Belem')::d
 
 -- Películas: grupos de compatibilidade da loja (lista editável)
 alter table public.profiles add column if not exists pelicula_grupos jsonb;
+
+-- Pix: contas em que a loja recebe (apelido, chave, nome) para gerar QR Code na venda
+alter table public.profiles add column if not exists pix_contas jsonb;

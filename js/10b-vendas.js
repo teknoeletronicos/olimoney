@@ -21,6 +21,7 @@ function openCartModal(preselectProductId){
 
   const cart = [];            // itens da venda atual
   let payment = 'Dinheiro';   // forma de pagamento escolhida
+  let pix = null;             // caixa do QR Code (só aparece em Pix)
 
   /* ---------- layout do PDV ---------- */
   document.querySelector('#modalBackdrop .modal').classList.add('modal-wide');
@@ -47,6 +48,7 @@ function openCartModal(preselectProductId){
             <button type="button" data-pay="Cartão">Cartão</button>
             <button type="button" data-pay="Outro">Outro</button>
           </div>
+          <div id="pdvPixHost" style="display:none;"></div>
           <div class="pdv-fields">
             <div class="field"><label for="pdvDesconto">Desconto (R$)</label><input id="pdvDesconto" type="number" min="0" step="0.01" value="0"></div>
             <div class="field" id="pdvTaxaWrap" style="display:none;"><label for="pdvTaxa">Taxa da máquina (%)</label><input id="pdvTaxa" type="number" min="0" step="0.01" value="${loadLastCardFee()}"></div>
@@ -174,6 +176,7 @@ function openCartModal(preselectProductId){
       ${troco}
       <div class="pdv-grand"><span>Total</span><b class="num">${fmt(t.total)}</b></div>`;
     document.getElementById('modalSave').textContent = cart.length ? `Finalizar venda · ${fmt(t.total)}` : 'Finalizar venda';
+    if(pix && payment==='Pix') pix.refresh();
   }
 
   document.getElementById('pdvCart').addEventListener('click', e=>{
@@ -198,6 +201,10 @@ function openCartModal(preselectProductId){
     document.querySelectorAll('#pdvPayment [data-pay]').forEach(b=>b.classList.toggle('active', b.dataset.pay===p));
     document.getElementById('pdvTaxaWrap').style.display = p==='Cartão' ? '' : 'none';
     document.getElementById('pdvRecebidoWrap').style.display = p==='Dinheiro' ? '' : 'none';
+    const pixHost = document.getElementById('pdvPixHost');
+    pixHost.style.display = p==='Pix' ? '' : 'none';
+    if(p==='Pix' && !pix) pix = pixBox(pixHost, ()=>totals().total);
+    if(p==='Pix') setTimeout(()=>pixHost.scrollIntoView({behavior:'smooth', block:'center'}), 80);   // no celular: mostra o QR sem precisar rolar
     updateTotals();
   }
   document.getElementById('pdvPayment').addEventListener('click', e=>{
