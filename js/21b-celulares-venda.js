@@ -21,7 +21,7 @@ function openSellModal(d){
     <div class="field"><label>Forma de pagamento</label>
       <div class="chip-row" id="s_formaChips" style="margin-top:0;">${PAY_METHODS.map(p=>`<button type="button" class="chip ${p===forma?'chip-on':''}" data-forma="${p}">${p}</button>`).join('')}</div></div>
     <div id="s_pixHost" style="display:${forma==='Pix'?'':'none'};margin-bottom:10px;"></div>
-    <div class="field" id="s_taxaWrap" style="display:${forma==='Cartão'?'':'none'};"><label for="s_taxa">Taxa da maquininha (R$)</label><input id="s_taxa" type="number" step="0.01" min="0" inputmode="decimal" value="${d.taxaMaquina||0}"><div class="subtle">Entra como custo e reduz o lucro.</div></div>
+    <div id="s_cardHost" style="display:${forma==='Cartão'?'':'none'};margin-bottom:10px;"></div>
     <div class="os-row">
       <div class="field"><label for="s_nome">Nome do comprador</label><input id="s_nome" value="${esc(d.compradorNome||'')}"></div>
       <div class="field"><label for="s_tel">Telefone</label><input id="s_tel" inputmode="tel" value="${esc(d.compradorTelefone||'')}"></div>
@@ -31,19 +31,29 @@ function openSellModal(d){
     <div class="os-profit" id="s_profit"></div>
     <label class="checkbox-row os-check"><input type="checkbox" id="s_print" checked><span><b>Imprimir o termo de venda e garantia</b></span></label>`;
   const $ = id => document.getElementById(id);
-  let pixCtl = null;
+  let pixCtl = null, cardCtl = null;
+  /* o que o comprador paga e a taxa da maquininha (se a taxa for repassada, o valor sobe) */
+  const efetivo = ()=>{
+    const base = Number($('s_preco').value||0);
+    if(forma==='Cartão' && cardCtl){ const c = cardCtl.calc(); return {price:c.clientTotal, taxa:c.feeAmount}; }
+    return {price:base, taxa:0};
+  };
   const upd = ()=>{
-    const price = Number($('s_preco').value||0), taxa = forma==='Cartão' ? Number($('s_taxa').value||0) : 0;
+    const ef = efetivo(), price = ef.price, taxa = ef.taxa;
     const lucro = price - deviceTotalCost(d) - taxa;
     if(pixCtl && forma==='Pix') pixCtl.refresh();
+    if(cardCtl && forma==='Cartão') cardCtl.refresh();
     $('s_profit').innerHTML = `Lucro desta venda: <b style="color:${lucro<0?'var(--red)':'var(--teal)'};">${fmt(lucro)}</b> <span class="subtle">${price>0?`(${(lucro/price*100).toFixed(0)}% do valor)`:''}</span>`;
   };
-  ['s_preco','s_taxa'].forEach(id=>$(id).addEventListener('input', upd)); upd();
+  $('s_preco').addEventListener('input', upd);
+  if(forma==='Cartão') cardCtl = cardBox($('s_cardHost'), ()=>Number($('s_preco').value||0), upd);
+  upd();
   if(forma==='Pix') pixCtl = pixBox($('s_pixHost'), ()=>Number($('s_preco').value||0));
   $('s_formaChips').addEventListener('click', e=>{
     const b = e.target.closest('[data-forma]'); if(!b) return;
     forma = b.dataset.forma; document.querySelectorAll('#s_formaChips .chip').forEach(c=>c.classList.toggle('chip-on', c===b));
-    $('s_taxaWrap').style.display = forma==='Cartão' ? '' : 'none';
+    $('s_cardHost').style.display = forma==='Cartão' ? '' : 'none';
+    if(forma==='Cartão' && !cardCtl) cardCtl = cardBox($('s_cardHost'), ()=>Number($('s_preco').value||0), upd);
     $('s_pixHost').style.display = forma==='Pix' ? '' : 'none';
     if(forma==='Pix' && !pixCtl) pixCtl = pixBox($('s_pixHost'), ()=>Number($('s_preco').value||0));
     upd();
@@ -55,10 +65,11 @@ function openSellModal(d){
   openModal(async ()=>{
     const price = Number($('s_preco').value||0);
     if(!(price>0)){ showToast('Informe o valor da venda'); return false; }
-    const loc = {status:'Vendido', dataVenda:$('s_data').value||todayISO(), precoFinal:price, formaPagamento:forma,
-      taxaMaquina: forma==='Cartão' ? Number($('s_taxa').value||0) : 0,
+    const ef = efetivo();
+    const loc = {status:'Vendido', dataVenda:$('s_data').value||todayISO(), precoFinal:ef.price, formaPagamento:forma,
+      taxaMaquina: ef.taxa,
       compradorNome:$('s_nome').value.trim(), compradorTelefone:$('s_tel').value.trim(), garantiaDias:garantia};
-    const db = {status:'Vendido', data_venda:loc.dataVenda, preco_final:price, forma_pagamento:forma, taxa_maquina:loc.taxaMaquina,
+    const db = {status:'Vendido', data_venda:loc.dataVenda, preco_final:ef.price, forma_pagamento:forma, taxa_maquina:loc.taxaMaquina,
       comprador_nome:loc.compradorNome, comprador_telefone:loc.compradorTelefone, garantia_dias:garantia};
     try{
       await patchDevice(d, db, loc);

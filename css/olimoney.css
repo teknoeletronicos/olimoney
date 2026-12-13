@@ -1105,3 +1105,14 @@ button.dev-icon{border:0;cursor:pointer}
   .pdv-line-info{grid-column:1/-1}
   .stepper{flex-shrink:0}
 }
+
+/* ---------- Cartão: taxa da maquininha ---------- */
+.cardbox{border:1px solid var(--line);background:var(--surface-2);border-radius:var(--radius);padding:12px;margin:10px 0}
+.cardbox-res{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+.cardbox-row{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:13px}
+.cardbox-row.sub{color:var(--muted);font-size:12px;padding-top:0}
+.cardbox-row.total{border-top:1px solid var(--line);margin-top:4px;padding-top:7px;font-size:15px;color:var(--teal)}
+.cardbox select{width:100%}
+.maq-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.maq-grid .field label{font-size:11.5px}
+.cardbox-row b{white-space:nowrap}

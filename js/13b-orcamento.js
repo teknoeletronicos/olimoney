@@ -17,17 +17,7 @@ function getBudgetMargin(){
   return isNaN(v) ? 30 : Math.max(0, v);
 }
 
-// Taxas da maquininha (baseadas no plano cadastrado pelo usuário)
-const CARD_FEES = {
-  debito: 0.0198,
-  credito: {
-    1: 0.0486,
-    2: 0.1086, 3: 0.1224, 4: 0.1359, 5: 0.1492, 6: 0.1622,
-    7: 0.1750, 8: 0.1876, 9: 0.1999, 10: 0.2119, 11: 0.2139,
-    12: 0.2139, 13: 0.2203, 14: 0.2267, 15: 0.2331, 16: 0.2395,
-    17: 0.2459, 18: 0.2523, 19: 0.2587, 20: 0.2651, 21: 0.2715
-  }
-};
+// Taxas da maquininha: vêm de Minha conta (js/23-maquininha.js, maquinaTaxas())
 
 function populateInstallmentsSelect(){
   const sel = document.getElementById('cardInstallments');
@@ -50,9 +40,10 @@ function getCurrentFee(){
   const method = document.getElementById('paymentMethod').value;
   if(method !== 'cartao') return 0;
   const cardType = document.getElementById('cardType').value;
-  if(cardType === 'debito') return CARD_FEES.debito;
+  const taxas = maquinaTaxas();
+  if(cardType === 'debito') return taxas.debito;
   const n = parseInt(document.getElementById('cardInstallments').value, 10) || 1;
-  return CARD_FEES.credito[n] ?? CARD_FEES.credito[1];
+  return taxas.credito[n] ?? taxas.credito[1];
 }
 
 /* Lê a forma de pagamento escolhida e calcula tudo de uma vez

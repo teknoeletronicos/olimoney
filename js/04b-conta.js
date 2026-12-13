@@ -59,6 +59,8 @@ function renderAccount(){
 
   ${pixAccountHtml()}
 
+  ${maqAccountHtml()}
+
   <div class="panel acc-sec">
     <div class="acc-h">Segurança</div>
     <div class="acc-row"><div><b>E-mail de acesso</b><div class="subtle">${esc(u.email||'')}</div></div><button class="btn btn-sm" data-acc="email">Alterar e-mail</button></div>
@@ -88,6 +90,7 @@ function renderAccount(){
   refreshMfaStatus();
   renderRefundSlot();
   pixAccountBind(document.getElementById('accountRoot'));
+  maqAccountBind(document.getElementById('accountRoot'));
 }
 
 async function saveProfileFields(fields){

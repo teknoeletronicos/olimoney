@@ -12,15 +12,13 @@
 "use strict";
 document.getElementById('btnNewSale').addEventListener('click', ()=>openCartModal());
 
-/* lembra a última taxa de cartão usada (só conveniência; funciona sem isso) */
-function loadLastCardFee(){ try{ return Number(localStorage.getItem('olimoney_card_fee')||0); }catch(e){ return 0; } }
-function saveLastCardFee(v){ try{ localStorage.setItem('olimoney_card_fee', String(v)); }catch(e){} }
 
 function openCartModal(preselectProductId){
   if(state.products.length===0){ showToast('Cadastre um produto antes de registrar vendas'); return; }
 
   const cart = [];            // itens da venda atual
   let payment = 'Dinheiro';   // forma de pagamento escolhida
+  let card = null;            // caixa do cartão (taxa da maquininha)
   let pix = null;             // caixa do QR Code (só aparece em Pix)
 
   /* ---------- layout do PDV ---------- */
@@ -49,9 +47,9 @@ function openCartModal(preselectProductId){
             <button type="button" data-pay="Outro">Outro</button>
           </div>
           <div id="pdvPixHost" style="display:none;"></div>
+          <div id="pdvCardHost" style="display:none;"></div>
           <div class="pdv-fields">
             <div class="field"><label for="pdvDesconto">Desconto (R$)</label><input id="pdvDesconto" type="number" min="0" step="0.01" value="0"></div>
-            <div class="field" id="pdvTaxaWrap" style="display:none;"><label for="pdvTaxa">Taxa da máquina (%)</label><input id="pdvTaxa" type="number" min="0" step="0.01" value="${loadLastCardFee()}"></div>
             <div class="field" id="pdvRecebidoWrap"><label for="pdvRecebido">Valor recebido (R$)</label><input id="pdvRecebido" type="number" min="0" step="0.01" placeholder="Opcional"></div>
             <div class="field"><label for="pdvData">Data da venda</label><input id="pdvData" type="date" value="${todayISO()}"></div>
           </div>
@@ -124,13 +122,19 @@ function openCartModal(preselectProductId){
   });
 
   /* ---------- carrinho (lado direito) ---------- */
+  function baseValue(){
+    const subtotal = cart.reduce((s,it)=>s+it.quantidade*it.precoUnit,0);
+    return Math.max(0, subtotal - Math.min(subtotal, Number(document.getElementById('pdvDesconto').value||0)));
+  }
   function totals(){
     const subtotal = cart.reduce((s,it)=>s+it.quantidade*it.precoUnit,0);
     const desconto = Math.min(subtotal, Number(document.getElementById('pdvDesconto').value||0));
-    const total = Math.max(0, subtotal-desconto);
-    const taxaPct = Number(document.getElementById('pdvTaxa').value||0);
-    const taxaMaquina = payment==='Cartão' ? Math.round(total*(taxaPct/100)*100)/100 : 0;
-    return {subtotal, desconto, total, taxaPct, taxaMaquina};
+    const base = Math.max(0, subtotal-desconto);
+    let total = base, taxaPct = 0, taxaMaquina = 0, repassada = false;
+    if(payment==='Cartão' && card){          // cartão: a taxa pode ficar com você ou ser repassada ao cliente
+      const c = card.calc(); total = c.clientTotal; taxaPct = c.fee*100; taxaMaquina = c.feeAmount; repassada = c.quemPaga==='cliente';
+    }
+    return {subtotal, desconto, base, total, taxaPct, taxaMaquina, repassada};
   }
 
   function renderCart(){
@@ -172,11 +176,12 @@ function openCartModal(preselectProductId){
     document.getElementById('pdvTotal').innerHTML = `
       <div class="pdv-row"><span>Subtotal</span><b class="num">${fmt(t.subtotal)}</b></div>
       ${t.desconto>0 ? `<div class="pdv-row"><span>Desconto</span><b class="num">− ${fmt(t.desconto)}</b></div>` : ''}
-      ${payment==='Cartão' ? `<div class="pdv-row"><span>Taxa da máquina (${t.taxaPct||0}%) — descontada do seu lucro</span><b class="num">${fmt(t.taxaMaquina)}</b></div>` : ''}
+      ${payment==='Cartão' ? `<div class="pdv-row"><span>Taxa da máquina (${(t.taxaPct||0).toFixed(2).replace('.',',')}%) — ${t.repassada ? 'paga pelo cliente (já somada ao total)' : 'descontada do seu lucro'}</span><b class="num">${fmt(t.taxaMaquina)}</b></div>` : ''}
       ${troco}
       <div class="pdv-grand"><span>Total</span><b class="num">${fmt(t.total)}</b></div>`;
     document.getElementById('modalSave').textContent = cart.length ? `Finalizar venda · ${fmt(t.total)}` : 'Finalizar venda';
     if(pix && payment==='Pix') pix.refresh();
+    if(card && payment==='Cartão') card.refresh();
   }
 
   document.getElementById('pdvCart').addEventListener('click', e=>{
@@ -199,7 +204,9 @@ function openCartModal(preselectProductId){
   function setPayment(p){
     payment = p;
     document.querySelectorAll('#pdvPayment [data-pay]').forEach(b=>b.classList.toggle('active', b.dataset.pay===p));
-    document.getElementById('pdvTaxaWrap').style.display = p==='Cartão' ? '' : 'none';
+    const cardHost = document.getElementById('pdvCardHost');
+    cardHost.style.display = p==='Cartão' ? '' : 'none';
+    if(p==='Cartão' && !card) card = cardBox(cardHost, ()=>baseValue(), ()=>updateTotals());
     document.getElementById('pdvRecebidoWrap').style.display = p==='Dinheiro' ? '' : 'none';
     const pixHost = document.getElementById('pdvPixHost');
     pixHost.style.display = p==='Pix' ? '' : 'none';
@@ -210,7 +217,7 @@ function openCartModal(preselectProductId){
   document.getElementById('pdvPayment').addEventListener('click', e=>{
     const b = e.target.closest('[data-pay]'); if(b) setPayment(b.dataset.pay);
   });
-  ['pdvDesconto','pdvTaxa','pdvRecebido'].forEach(id=>document.getElementById(id).addEventListener('input', updateTotals));
+  ['pdvDesconto','pdvRecebido'].forEach(id=>document.getElementById(id).addEventListener('input', updateTotals));
 
   /* ---------- início ---------- */
   renderGrid(); renderCart();
@@ -245,7 +252,6 @@ function openCartModal(preselectProductId){
       state.sales.push(saleObj);
       itemRows.forEach(r=> state.saleItems.push(saleItemFromDb(r)));
     }catch(e){ showToast('Erro ao registrar venda: ' + e.message); return false; }
-    if(payment==='Cartão') saveLastCardFee(t.taxaPct);
     renderStock(); renderDashboard();
     showToast('Venda registrada · ' + fmt(t.total));
     return true;

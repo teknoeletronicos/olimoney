@@ -239,3 +239,6 @@ alter table public.profiles add column if not exists pelicula_grupos jsonb;
 
 -- Pix: contas em que a loja recebe (apelido, chave, nome) para gerar QR Code na venda
 alter table public.profiles add column if not exists pix_contas jsonb;
+
+-- Maquininha: taxas do cartão da loja (débito e crédito de 1x a 21x)
+alter table public.profiles add column if not exists maquininha jsonb;
