@@ -163,22 +163,50 @@ function pdfBaixar(blob, filename){
   setTimeout(()=>URL.revokeObjectURL(url), 30000);
 }
 
-/* modo: 'whats' (compartilha/abre o WhatsApp) ou 'baixar' */
+/* Sobe o PDF para o armazenamento da loja e devolve um link público (endereço longo e impossível de adivinhar).
+   Assim o cliente abre o PDF direto pelo WhatsApp e o lojista não precisa baixar nem anexar nada. */
+async function publicarPdf(blob){
+  const rand = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2,12));
+  const path = `${currentUser.id}/orcamentos/${rand}.pdf`;
+  const {error} = await sb.storage.from(MEDIA_BUCKET).upload(path, blob, {contentType:'application/pdf'});
+  if(error) throw error;
+  return sb.storage.from(MEDIA_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+/* modo: 'whats' (manda para o cliente sem baixar nada) ou 'baixar'
+   - celular: abre o compartilhamento do aparelho com o PDF já anexado;
+   - computador: envia o link do PDF na conversa do WhatsApp. */
 async function enviarOrcamentoPdf(d, modo){
+  const texto = `Olá${d.cliente ? ', ' + d.cliente : ''}! Segue o orçamento da ${BUSINESS_DISPLAY_NAME || 'nossa loja'} em PDF`;
+  let digits = String(d.telefone||'').replace(/\D/g,''); if(digits.length>=10 && digits.length<=11) digits = '55'+digits;
+  const waUrl = msg => `https://wa.me/${digits.length>=12 ? digits : ''}?text=${encodeURIComponent(msg)}`;
+
+  let podeCompartilhar = false;
+  try{ podeCompartilhar = !!(navigator.canShare && navigator.canShare({files:[new File(['x'], 'a.pdf', {type:'application/pdf'})]})); }catch(e){}
+  /* abre a aba do WhatsApp já no clique, para o navegador não bloquear depois da espera */
+  const aba = (modo==='whats' && !podeCompartilhar) ? window.open('about:blank', '_blank') : null;
+
   showToast('Gerando o PDF...');
   let pdf;
   try{ pdf = await gerarOrcamentoPdf(d); }
-  catch(e){ showToast(e.message || 'Não foi possível gerar o PDF.'); return; }
+  catch(e){ if(aba) aba.close(); showToast(e.message || 'Não foi possível gerar o PDF.'); return; }
   if(modo==='baixar'){ pdfBaixar(pdf.blob, pdf.filename); showToast('PDF baixado.'); return; }
 
-  const texto = `Olá${d.cliente ? ', ' + d.cliente : ''}! Segue o orçamento da ${BUSINESS_DISPLAY_NAME || 'nossa loja'} em PDF.`;
-  const file = new File([pdf.blob], pdf.filename, {type:'application/pdf'});
-  if(navigator.canShare && navigator.canShare({files:[file]})){
-    try{ await navigator.share({files:[file], text:texto}); return; }
-    catch(e){ if(e && e.name==='AbortError') return; /* outro erro: cai no download */ }
+  if(podeCompartilhar){
+    const file = new File([pdf.blob], pdf.filename, {type:'application/pdf'});
+    try{ await navigator.share({files:[file], text:texto + '.'}); return; }
+    catch(e){ if(e && e.name==='AbortError') return; /* outro erro: segue para o link */ }
   }
-  pdfBaixar(pdf.blob, pdf.filename);
-  let digits = String(d.telefone||'').replace(/\D/g,''); if(digits.length>=10 && digits.length<=11) digits = '55'+digits;
-  window.open(`https://wa.me/${digits.length>=12 ? digits : ''}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
-  showToast('PDF baixado. No WhatsApp, toque no clipe e anexe o arquivo.');
+  try{
+    const link = await publicarPdf(pdf.blob);
+    const url = waUrl(texto + ':\n' + link);
+    if(aba) aba.location.href = url; else window.open(url, '_blank', 'noopener');
+    showToast('Pronto! O link do PDF já está na mensagem.');
+  }catch(e){
+    /* sem internet/permissão para guardar o PDF: baixa o arquivo para anexar à mão */
+    pdfBaixar(pdf.blob, pdf.filename);
+    const url = waUrl(texto + '.');
+    if(aba) aba.location.href = url; else window.open(url, '_blank', 'noopener');
+    showToast('Não deu para gerar o link. O PDF foi baixado: anexe no WhatsApp pelo clipe.');
+  }
 }
