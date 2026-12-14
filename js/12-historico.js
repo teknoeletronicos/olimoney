@@ -41,7 +41,7 @@ function buildHistoryEntries(){
   const entries = [];
   state.orders.forEach(o=>{
     if(o.pago){
-      entries.push({id:o.id, data:o.dataPagamento, tipo:'servico', tipoLabel:'Serviço', desc:`${o.cliente} — ${[o.marca,o.aparelho].filter(Boolean).join(' ')}`, valor:orderRevenue(o)});
+      entries.push({id:o.id, data:o.dataPagamento, tipo:'servico', tipoLabel:'Serviço', desc:`${o.cliente} — ${[o.marca,o.aparelho].filter(Boolean).join(' ')}`, valor:orderRevenue(o), custo:orderCost(o)});
     }
   });
   state.sales.forEach(s=>{
@@ -50,11 +50,11 @@ function buildHistoryEntries(){
       const detalhes = [it.marca, it.modelo, it.cor].filter(Boolean).join(' · ');
       return `${it.quantidade}x ${it.produtoNome}${detalhes ? ` (${detalhes})` : ''}`;
     }).join(', ') : 'Venda sem itens registrados';
-    entries.push({id:s.id, data:s.data, tipo:'venda', tipoLabel:`Venda · ${s.formaPagamento}`, forma:s.formaPagamento, desc, valor:s.total});
+    entries.push({id:s.id, data:s.data, tipo:'venda', tipoLabel:`Venda · ${s.formaPagamento}`, forma:s.formaPagamento, desc, valor:s.total, custo:Number(s.taxaMaquina||0)+items.reduce((a,it)=>a+Number(it.quantidade)*Number(it.custoUnit||0),0)});
   });
   state.devices.forEach(d=>{
     if(d.status==='Vendido'){
-      entries.push({id:d.id, data:d.dataVenda, tipo:'aparelho', tipoLabel:`Celular · ${d.formaPagamento||'—'}`, forma:d.formaPagamento||'Outro', desc:`${deviceLabel(d)}${d.cor?' '+d.cor:''}${d.compradorNome?' — '+d.compradorNome:''}`, valor:deviceRevenue(d)});
+      entries.push({id:d.id, data:d.dataVenda, tipo:'aparelho', tipoLabel:`Celular · ${d.formaPagamento||'—'}`, forma:d.formaPagamento||'Outro', desc:`${deviceLabel(d)}${d.cor?' '+d.cor:''}${d.compradorNome?' — '+d.compradorNome:''}`, valor:deviceRevenue(d), custo:deviceTotalCost(d)+Number(d.taxaMaquina||0)});
     }
   });
   state.expenses.forEach(g=>{
@@ -108,7 +108,14 @@ function renderHistory(){
   const entries = histTypeFilter ? base.filter(e=>e.tipo===histTypeFilter) : base;
 
   /* resumo do período (lucro real: receita - custos - gastos) */
-  const t = computeTotals(from, to);
+  let t = computeTotals(from, to);
+  if(histTypeFilter){   /* filtro por tipo: os cartões mostram só o lucro daquela opção */
+    const rev = entries.filter(e=>e.tipo!=='gasto').reduce((a,e)=>a+e.valor,0);
+    const cst = entries.filter(e=>e.tipo!=='gasto').reduce((a,e)=>a+(e.custo||0),0);
+    const exp = entries.filter(e=>e.tipo==='gasto').reduce((a,e)=>a-e.valor,0);
+    t = {revenue:rev, cost:cst, expense:exp, profit:rev-cst-exp};
+  }
+  const tipoNome = (HIST_TYPES.find(x=>x.key===histTypeFilter)||{}).label || '';
   const servRev = base.filter(e=>e.tipo==='servico').reduce((s,e)=>s+e.valor,0);
   const vendaRev = base.filter(e=>e.tipo==='venda').reduce((s,e)=>s+e.valor,0);
   const celRev = base.filter(e=>e.tipo==='aparelho').reduce((s,e)=>s+e.valor,0);
@@ -119,7 +126,8 @@ function renderHistory(){
   const netEl = document.getElementById('histNet');
   netEl.textContent = fmt(t.profit);
   netEl.style.color = t.profit<0 ? 'var(--red)' : 'var(--teal)';
-  document.getElementById('histNetNote').textContent = t.revenue>0 ? `Margem de ${(t.profit/t.revenue*100).toFixed(0)}% sobre a receita` : 'Sem receitas no período';
+  const nota = histTypeFilter ? ` · só ${tipoNome}` : '';
+  document.getElementById('histNetNote').textContent = histTypeFilter && t.revenue<=0 ? `Só ${tipoNome}` : t.revenue>0 ? `Margem de ${(t.profit/t.revenue*100).toFixed(0)}% sobre a receita${nota}` : 'Sem receitas no período';
 
   /* vendas por forma de pagamento */
   const vendas = base.filter(e=>e.tipo==='venda' || e.tipo==='aparelho');
