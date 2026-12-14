@@ -332,7 +332,7 @@ document.getElementById('authForm').addEventListener('submit', async e=>{
 });
 
 /* ---------- sessão ---------- */
-async function doLogout(){ await sb.auth.signOut(); }
+async function doLogout(){ if(typeof limparRascunhoUI==='function') limparRascunhoUI(); await sb.auth.signOut(); }
 document.getElementById('logoutBtn').addEventListener('click', doLogout);
 document.getElementById('logoutBtnMobile').addEventListener('click', doLogout);
 
@@ -353,6 +353,7 @@ async function onAuthed(user){
   applyLicenseGate();
   startInactivityWatch();
   setView('dashboard');
+  if(typeof restaurarSessaoUI === 'function') restaurarSessaoUI();   // volta para a tela/formulário onde o usuário estava
   if(typeof nudgeProfileCompletion === 'function') nudgeProfileCompletion();
   if(typeof handlePaymentReturn === 'function') handlePaymentReturn();
 }

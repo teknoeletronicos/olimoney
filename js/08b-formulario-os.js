@@ -221,6 +221,10 @@ function openOrderModal(orderOrPrefill, forceNew){
   });
 
   /* ---------- salvar ---------- */
+  /* rascunho: se a página atualizar, devolve também o checklist do aparelho */
+  if(typeof registrarRascunhoExtra==='function') registrarRascunhoExtra(
+    ()=>({checks:JSON.parse(JSON.stringify(checks))}),
+    x=>{ ['entrada','saida'].forEach(k=>{ if(x.checks && x.checks[k]){ Object.assign(checks[k], x.checks[k]); renderCheck(k); } }); });
   openModal(async ()=>{
     const cliente = document.getElementById('f_cliente').value.trim();
     if(!cliente){ showToast('Informe o nome do cliente'); document.getElementById('f_cliente').focus(); return false; }

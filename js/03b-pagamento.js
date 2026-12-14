@@ -84,7 +84,7 @@ document.getElementById('paywallSubscribeBtn').addEventListener('click', async (
   try{ await startCheckout(); }
   catch(e){ err.textContent = e.message; err.style.display = 'block'; btn.disabled = false; btn.textContent = 'Continuar para o pagamento'; }
 });
-document.getElementById('paywallLogout').addEventListener('click', ()=> sb.auth.signOut());
+document.getElementById('paywallLogout').addEventListener('click', ()=>{ if(typeof limparRascunhoUI==='function') limparRascunhoUI(); sb.auth.signOut(); });
 
 /* resumo do plano para a tela Minha conta */
 function planSummary(){

@@ -225,6 +225,20 @@ function openCartModal(preselectProductId){
   setTimeout(()=>searchEl.focus(), 50);
 
   /* ---------- finalizar venda ---------- */
+  /* rascunho: se a página atualizar, devolve o carrinho e a forma de pagamento */
+  if(typeof registrarRascunhoExtra==='function') registrarRascunhoExtra(
+    ()=>({cart:cart.map(i=>({id:i.produtoId, q:i.quantidade, p:i.precoUnit})), payment}),
+    x=>{
+      cart.length = 0;
+      (x.cart||[]).forEach(i=>{
+        const p = state.products.find(pp=>pp.id===i.id); if(!p) return;
+        const max = p.controlaEstoque ? Number(p.estoque) : Infinity;
+        cart.push({produtoId:p.id, produtoNome:p.nome, marca:p.marca, modelo:p.modelo, cor:p.cor,
+          quantidade:Math.max(1, Math.min(i.q, max)), precoUnit:i.p, custoUnit:p.precoCusto, controla:p.controlaEstoque, estoqueMax:max});
+      });
+      renderCart(); renderGrid();
+      if(x.payment) setPayment(x.payment);
+    });
   openModal(async ()=>{
     if(cart.length===0){ showToast('Adicione ao menos um produto'); return false; }
     const t = totals();
