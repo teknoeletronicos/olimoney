@@ -155,8 +155,21 @@ document.getElementById('marginProfit').addEventListener('input', renderBudgetCa
 ['paymentMethod','cardType','cardInstallments','feeResponsibility'].forEach(id=>
   document.getElementById(id).addEventListener('change', updatePaymentBreakdown));
 
-/* ---------- enviar orçamento ao cliente (WhatsApp) ---------- */
-document.getElementById('btnWhatsBudget').addEventListener('click', ()=>{
+/* ---------- enviar orçamento ao cliente (PDF pelo WhatsApp, baixar PDF ou só texto) ---------- */
+function budgetPdfData(){
+  const pay = computeBudgetPayment();
+  const margin = getBudgetMargin();
+  const resumo = [];
+  if(pay.fee > 0 && pay.feeOnClient) resumo.push({label:'À vista (Pix ou dinheiro)', valor: fmt(currentBudgetBase)});
+  resumo.push({label: pay.text, valor: fmt(pay.clientTotal), destaque:true});
+  return {cliente:'', telefone:'', aparelho:'', prazo:'', validadeDias:3, obs:'',
+    itens: budgetCart.map(it=>({desc:it.nome, valor:it.custo*(1+margin/100)})),
+    resumo,
+    aviso:'Valores sujeitos a confirmação de disponibilidade das peças. O serviço só começa após a aprovação do cliente.'};
+}
+document.getElementById('btnWhatsBudget').addEventListener('click', ()=>{ if(budgetCart.length) enviarOrcamentoPdf(budgetPdfData(), 'whats'); });
+document.getElementById('btnPdfBudget').addEventListener('click', ()=>{ if(budgetCart.length) enviarOrcamentoPdf(budgetPdfData(), 'baixar'); });
+document.getElementById('btnTextBudget').addEventListener('click', ()=>{
   if(budgetCart.length===0) return;
   const pay = computeBudgetPayment();
   const margin = getBudgetMargin();

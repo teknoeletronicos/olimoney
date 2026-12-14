@@ -31,7 +31,9 @@ function openQuoteModal(prefill){
         <div class="field"><label for="q_obs">Observações</label><textarea id="q_obs" rows="2">${esc(q.obs)}</textarea></div>
       </div></div>
       <div class="os-full quote-actions">
-        <button type="button" class="btn" id="quoteWhats">Enviar no WhatsApp</button>
+        <button type="button" class="btn" id="quoteWhats" style="color:#1FA855;">Enviar PDF no WhatsApp</button>
+        <button type="button" class="btn" id="quotePdf">Baixar PDF</button>
+        <button type="button" class="btn" id="quoteText">Enviar só texto</button>
         <button type="button" class="btn btn-primary" id="quoteToOs">Cliente aprovou: criar OS</button>
       </div>
     </div>`;
@@ -61,7 +63,19 @@ function openQuoteModal(prefill){
   const sum = d => d.itens.reduce((s,i)=>s+i.valor,0);
   const device = d => [d.marca,d.aparelho].filter(Boolean).join(' ') || 'aparelho';
 
+  const pdfData = d => ({cliente:d.cliente, telefone:d.telefone, aparelho:[d.marca,d.aparelho].filter(Boolean).join(' '), prazo:d.prazo,
+    validadeDias:d.validadeDias, obs:d.obs, itens:d.itens, resumo:[{label:'Total', valor:fmt(sum(d)), destaque:true}]});
   document.getElementById('quoteWhats').addEventListener('click', ()=>{
+    const d = read();
+    if(!d.itens.length){ showToast('Adicione ao menos um item'); return; }
+    enviarOrcamentoPdf(pdfData(d), 'whats');
+  });
+  document.getElementById('quotePdf').addEventListener('click', ()=>{
+    const d = read();
+    if(!d.itens.length){ showToast('Adicione ao menos um item'); return; }
+    enviarOrcamentoPdf(pdfData(d), 'baixar');
+  });
+  document.getElementById('quoteText').addEventListener('click', ()=>{
     const d = read();
     if(!d.itens.length){ showToast('Adicione ao menos um item'); return; }
     const msg = [`Olá${d.cliente?', '+d.cliente:''}! Segue o orçamento da ${BUSINESS_DISPLAY_NAME} para o seu ${device(d)}:`, '',
