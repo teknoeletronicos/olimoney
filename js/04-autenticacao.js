@@ -349,6 +349,7 @@ async function onAuthed(user){
   document.getElementById('sideUserEmail').textContent = user.email;
   showApp();
   await loadProfile();
+  if(typeof aplicarPreferencias==='function') aplicarPreferencias();
   await fetchAllData();
   applyLicenseGate();
   startInactivityWatch();

@@ -17,7 +17,9 @@ let pixCache = null;
 /* ---------- contas ---------- */
 function pixContas(){
   if(pixCache) return pixCache;
-  let list = profile && Array.isArray(profile.pix_contas) ? profile.pix_contas : null;
+  let list = null;
+  { const c = typeof prefLer==='function' ? prefLer('pix_contas', null) : null; if(Array.isArray(c)) list = c; }      // conta: sempre a versão mais nova
+  if(!list && profile && Array.isArray(profile.pix_contas)) list = profile.pix_contas;
   if(!list){ try{ const raw = JSON.parse(localStorage.getItem(PIX_LS)||'null'); if(Array.isArray(raw)) list = raw; }catch(e){} }
   pixCache = (list||[]).filter(c=>c && c.id && c.chave);
   return pixCache;
@@ -26,15 +28,14 @@ function resetPixCache(){ pixCache = null; }
 async function savePixContas(list){
   pixCache = list;
   try{ localStorage.setItem(PIX_LS, JSON.stringify(list)); }catch(e){}
-  try{
-    const {error} = await sb.from('profiles').update({pix_contas: list}).eq('id', currentUser.id);
-    if(error) throw error;
-    if(profile) profile.pix_contas = list;
-    return true;
-  }catch(e){
-    showToast('Salvo só neste aparelho. Para guardar na conta, rode a linha do Pix no migracoes.sql (Supabase).');
-    return false;
-  }
+  if(profile) profile.pix_contas = list;
+  const [naConta, naColuna] = await Promise.all([
+    prefSalvar('pix_contas', list, true),
+    sb.from('profiles').update({pix_contas: list}).eq('id', currentUser.id).then(r=>!r.error, ()=>false)
+  ]);
+  if(!naColuna && profile) delete profile.pix_contas;
+  if(!naConta && !naColuna){ showToast('Salvo só neste aparelho. Verifique a internet e salve de novo para valer nos outros aparelhos.'); if(profile) profile.pix_contas = list; return false; }
+  return true;
 }
 function pixUltima(){ try{ return localStorage.getItem(PIX_LAST_LS)||''; }catch(e){ return ''; } }
 function pixLembrar(id){ try{ localStorage.setItem(PIX_LAST_LS, id); }catch(e){} }

@@ -25,6 +25,7 @@ async function loadProfile(){
     }
     data = await fillProfileFromSignup(data);
     profile = data;
+    if(typeof prefAtualizarDaConta==='function') await prefAtualizarDaConta();   // preferências mais novas (outro aparelho pode ter mudado)
     if(typeof resetPixCache==="function") resetPixCache();
     if(typeof resetMaqCache==="function") resetMaqCache();
     if(typeof resetPeliculaCache==="function") resetPeliculaCache();

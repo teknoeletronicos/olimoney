@@ -20,7 +20,9 @@ let maqCache = null;
 
 function maquinaTaxas(){
   if(maqCache) return maqCache;
-  let m = profile && profile.maquininha && typeof profile.maquininha==='object' ? profile.maquininha : null;
+  let m = null;
+  { const c = typeof prefLer==='function' ? prefLer('maquininha', null) : null; if(c && typeof c==='object') m = c; }      // conta: sempre a versão mais nova
+  if(!m && profile && profile.maquininha && typeof profile.maquininha==='object') m = profile.maquininha;
   if(!m){ try{ const raw = JSON.parse(localStorage.getItem(MAQ_LS)||'null'); if(raw && typeof raw==='object') m = raw; }catch(e){} }
   const padrao = !m;          // o usuário ainda não cadastrou as taxas da maquininha dele
   m = m || MAQ_PADRAO;
@@ -33,16 +35,20 @@ function resetMaqCache(){ maqCache = null; }
 async function saveMaquininha(m){
   maqCache = null;
   try{ localStorage.setItem(MAQ_LS, JSON.stringify(m)); }catch(e){}
-  try{
-    const {error} = await sb.from('profiles').update({maquininha: m}).eq('id', currentUser.id);
-    if(error) throw error;
+  if(profile) profile.maquininha = m;
+  /* guarda na conta (vale em todos os aparelhos) e, se existir, na coluna da tabela de perfil */
+  const [naConta, naColuna] = await Promise.all([
+    prefSalvar('maquininha', m, true),
+    sb.from('profiles').update({maquininha: m}).eq('id', currentUser.id).then(r=>!r.error, ()=>false)
+  ]);
+  if(!naColuna && profile) delete profile.maquininha;     // sem a coluna: a leitura cai para a conta
+  if(!naConta && !naColuna){
+    showToast('Salvo só neste aparelho. Verifique a internet e salve de novo para valer nos outros aparelhos.');
     if(profile) profile.maquininha = m;
     return true;
-  }catch(e){
-    if(profile) profile.maquininha = m;
-    showToast('Salvo só neste aparelho. Para guardar na conta, rode a linha da maquininha no migracoes.sql (Supabase).');
-    return false;
   }
+  if(typeof renderBudgetCart==='function') renderBudgetCart();   // atualiza o orçamento que estiver aberto
+  return true;
 }
 /* aviso reutilizado nas telas que calculam cartão (venda, celular, orçamento) */
 function maqAviso(curto){
