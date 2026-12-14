@@ -176,8 +176,14 @@ function sendWhatsappForPart(partId){
   if(!supplier){ showToast('Fornecedor não encontrado'); return; }
   const phone = formatPhoneForWhatsapp(supplier.whatsapp);
   if(!phone){ showToast('Cadastre o WhatsApp deste fornecedor primeiro (editar fornecedor)'); return; }
-  const msg = `Olá, ${supplier.nome}! Aqui é da ${BUSINESS_NAME}. Vocês têm disponível a peça "${part.nome}"? Se sim, qual o preço e prazo de entrega?`;
-  const url = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+  /* mensagem curta e natural; usa o nome do contato (primeiro nome) quando existe */
+  const quem = (supplier.contato||'').trim().split(/\s+/)[0] || supplier.nome;
+  const msg = `Oi, ${quem}! Tudo bem? Aqui é da ${BUSINESS_DISPLAY_NAME || 'nossa loja'}.\n\nVocê tem a peça ${part.nome} disponível? Se tiver, me passa o valor e o prazo de entrega, por favor.`;
+  /* no computador vai direto para o WhatsApp Web (sem a página "Abrir app / Continuar"); no celular usa o link normal */
+  const celular = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const url = celular
+    ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`
+    : `https://web.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(msg)}`;
   window.open(url, '_blank');
 }
 
