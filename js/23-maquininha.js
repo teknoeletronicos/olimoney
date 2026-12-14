@@ -43,12 +43,11 @@ async function saveMaquininha(m){
   ]);
   if(!naColuna && profile) delete profile.maquininha;     // sem a coluna: a leitura cai para a conta
   if(!naConta && !naColuna){
-    showToast('Salvo só neste aparelho. Verifique a internet e salve de novo para valer nos outros aparelhos.');
     if(profile) profile.maquininha = m;
-    return true;
+    return 'local';
   }
   if(typeof renderBudgetCart==='function') renderBudgetCart();   // atualiza o orçamento que estiver aberto
-  return true;
+  return 'conta';
 }
 /* aviso reutilizado nas telas que calculam cartão (venda, celular, orçamento) */
 function maqAviso(curto){
@@ -127,7 +126,9 @@ function maqAccountHtml(){
     <div class="acc-h">Maquininha de cartão</div>
     <div class="maq-warn on" id="accMaqStatus">${t.padrao
       ? '<b>Você ainda está usando as taxas padrão da Ton.</b> Por enquanto o sistema só traz as taxas da Ton, e elas variam conforme o plano. Se a sua maquininha for outra (Stone, PagBank, Mercado Pago, SumUp, InfinitePay...), preencha abaixo com as taxas do seu contrato e salve.'
-      : 'Taxas salvas para a maquininha <b>' + esc(t.nome) + '</b>. Se mudar de maquininha ou de plano, atualize aqui.'}</div>
+      : 'Taxas salvas para a maquininha <b>' + esc(t.nome) + '</b>. ' + (typeof prefConta==='function' && prefConta().maquininha
+          ? '<b>Guardadas na sua conta</b>: valem em todos os aparelhos. Se mudar de maquininha ou de plano, atualize aqui.'
+          : '<b>Atenção:</b> estas taxas estão só neste aparelho. Toque em "Salvar taxas" para guardar na sua conta e valerem nos outros.')}</div>
     <div class="subtle" style="margin:8px 0 10px;">As taxas estão no app da sua maquininha ou no contrato. Na venda no cartão o sistema calcula quanto o cliente paga, a taxa e quanto você recebe, e deixa você escolher quem paga a taxa.</div>
     <div class="acc-grid"><div class="field"><label>Nome da maquininha</label><input data-maq="nome" maxlength="20" placeholder="Ex.: Ton, Moderninha" value="${esc(t.nome)}"></div>
       <div class="field"><label>Débito (%)</label>${inp('deb', t.debito)}</div></div>
@@ -144,8 +145,10 @@ function maqAccountBind(root){
     for(let n=1;n<=MAQ_MAX_PARCELAS;n++) out.credito[n] = num('c'+n)/100;
     const vals = [out.debito].concat(Object.values(out.credito));
     if(vals.some(v=>!isFinite(v) || v<0 || v>0.5)){ showToast('Confira as taxas: use números entre 0 e 50.'); return; }
-    if(await saveMaquininha(out)){
-      showToast('Taxas da maquininha salvas.');
+    const estado = await saveMaquininha(out);
+    if(estado==='local') showToast('Salvo só neste aparelho. Não deu para guardar na conta' + (prefUltimoErro ? ' (' + prefUltimoErro + ')' : '') + '. Verifique a internet e salve de novo.');
+    if(estado){
+      if(estado==='conta') showToast('Taxas salvas na sua conta. Valem em todos os aparelhos.');
       const st = sec.querySelector('#accMaqStatus'); if(st){ st.classList.remove('on'); st.innerHTML = 'Taxas salvas para a maquininha <b>' + esc(out.nome) + '</b>. Se mudar de maquininha ou de plano, atualize aqui.'; }
       sec.querySelector('[data-maq-save]').textContent = 'Salvar taxas';
     }

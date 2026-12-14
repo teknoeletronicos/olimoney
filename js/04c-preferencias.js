@@ -10,6 +10,7 @@
 "use strict";
 const PREF_LS = 'olimoney_prefs_';
 let prefTimer = null;
+let prefUltimoErro = '';
 
 function prefLocal(){ try{ return JSON.parse(localStorage.getItem(PREF_LS + (currentUser?currentUser.id:'')) || '{}') || {}; }catch(e){ return {}; } }
 function prefConta(){ const m = currentUser && currentUser.user_metadata; return (m && m.prefs && typeof m.prefs==='object') ? m.prefs : {}; }
@@ -30,8 +31,8 @@ function prefSalvar(chave, valor, imediato){
   meta.prefs = Object.assign({}, meta.prefs || {}, {[chave]: valor});
   clearTimeout(prefTimer);
   const enviar = async ()=>{
-    try{ const {error} = await sb.auth.updateUser({data:{prefs: meta.prefs}}); return !error; }
-    catch(e){ return false; }
+    try{ const {error} = await sb.auth.updateUser({data:{prefs: meta.prefs}}); if(error){ prefUltimoErro = error.message||String(error); console.warn('preferências não salvas na conta:', prefUltimoErro); } return !error; }
+    catch(e){ prefUltimoErro = e.message||String(e); console.warn('preferências não salvas na conta:', prefUltimoErro); return false; }
   };
   if(imediato) return enviar();
   return new Promise(res=>{ prefTimer = setTimeout(async ()=> res(await enviar()), 900); });
@@ -44,6 +45,7 @@ async function prefAtualizarDaConta(){
 
 /* margem de lucro do orçamento (Tabela de preços) */
 function aplicarPreferencias(){
+  prefMigrarLocais();
   const el = document.getElementById('marginProfit'); if(!el) return;
   const m = prefLer('margemLucro', null);
   if(m !== null && isFinite(Number(m))){ el.value = m; if(typeof renderBudgetCart==='function') renderBudgetCart(); }
@@ -67,3 +69,17 @@ document.addEventListener('visibilitychange', async ()=>{
   }
   if(typeof updatePaymentBreakdown==='function') updatePaymentBreakdown();
 });
+
+/* quem salvou taxas/contas Pix antes das preferências irem para a conta: sobe a cópia deste aparelho uma vez */
+function prefMigrarLocais(){
+  if(!currentUser) return;
+  const contaTem = k => prefConta()[k] !== undefined;
+  try{
+    const mq = JSON.parse(localStorage.getItem('olimoney_maquininha')||'null');
+    if(mq && typeof mq==='object' && !contaTem('maquininha') && !(profile && profile.maquininha)) prefSalvar('maquininha', mq, true);
+  }catch(e){}
+  try{
+    const px = JSON.parse(localStorage.getItem('olimoney_pix_contas')||'null');
+    if(Array.isArray(px) && px.length && !contaTem('pix_contas') && !(profile && Array.isArray(profile.pix_contas) && profile.pix_contas.length)) prefSalvar('pix_contas', px, true);
+  }catch(e){}
+}
