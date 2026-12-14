@@ -34,6 +34,39 @@ function barList(rows, color){
   return rows.map(r=>`<div class="cat-row static rep-row"><span class="cat-name rep-name"><span>${esc(r.label)}</span><small>${esc(r.note||'')}</small></span><span class="cat-bar"><span style="width:${(r.value/max*100).toFixed(1)}%;background:${color||'var(--copper)'}"></span></span><span class="cat-val num">${r.valueText}</span></div>`).join('');
 }
 
+/* listas dos relatórios: mostra as 8 primeiras e guarda a lista completa para o botão "Ver todos" */
+const repFull = {};
+const REP_LIMIT = 8;
+function setRepList(key, elId, rows, color){
+  repFull[key] = {rows, color};
+  document.getElementById(elId).innerHTML = barList(rows.slice(0, REP_LIMIT), color);
+  const btn = document.querySelector(`[data-rep-all="${key}"]`);
+  if(btn){ btn.style.display = rows.length > REP_LIMIT ? '' : 'none'; btn.textContent = `Ver todos (${rows.length})`; }
+}
+function openRepAll(key, titulo){
+  const f = repFull[key]; if(!f) return;
+  document.getElementById('modalTitle').textContent = titulo;
+  document.getElementById('modalBody').innerHTML = `
+    <input id="repAllSearch" type="search" placeholder="Buscar na lista..." autocomplete="off" style="width:100%;margin-bottom:12px;">
+    <div class="subtle" id="repAllCount" style="margin-bottom:8px;"></div>
+    <div id="repAllList" style="max-height:60vh;overflow:auto;"></div>`;
+  const draw = ()=>{
+    const q = document.getElementById('repAllSearch').value.trim().toLowerCase();
+    const rows = q ? f.rows.filter(r=>String(r.label).toLowerCase().includes(q)) : f.rows;
+    document.getElementById('repAllCount').textContent = `${rows.length} de ${f.rows.length}`;
+    document.getElementById('repAllList').innerHTML = barList(rows, f.color);
+  };
+  document.getElementById('repAllSearch').addEventListener('input', draw);
+  draw();
+  openModal(()=>true);
+  document.getElementById('modalSave').style.display = 'none';
+  document.getElementById('modalCancel').textContent = 'Fechar';
+}
+document.addEventListener('click', e=>{
+  const b = e.target.closest('[data-rep-all]'); if(!b) return;
+  openRepAll(b.dataset.repAll, b.dataset.repTitle || 'Lista completa');
+});
+
 function renderReports(){
   const p = REPORT_PERIODS.find(x=>x.key===reportPeriod) || REPORT_PERIODS[0];
   const [from,to] = p.range();
@@ -58,10 +91,11 @@ function renderReports(){
     list.forEach(o=>{ const k = keyFn(o); if(!k) return; (m[k] = m[k] || {n:0, rev:0, profit:0}); m[k].n++; m[k].rev += orderRevenue(o); m[k].profit += orderRevenue(o)-orderCost(o); });
     return Object.entries(m).map(([label,v])=>({label, value:v.profit, valueText:fmt(v.profit), note:`${v.n} OS · ${fmt(v.rev)}`, n:v.n}));
   };
-  document.getElementById('repDefects').innerHTML = barList(group(orders, o=>defectGroup(o.defeito)).sort((a,b)=>b.value-a.value).slice(0,8));
-  document.getElementById('repBrands').innerHTML = barList(group(orders, o=>o.marca||'Sem marca').sort((a,b)=>b.value-a.value).slice(0,8), 'var(--teal)');
-  document.getElementById('repModels').innerHTML = barList(
-    group(state.orders.filter(o=>inRange(o.dataAbertura, from, to)), o=>orderDeviceLabel(o)==='—'?'':orderDeviceLabel(o)).sort((a,b)=>b.n-a.n).slice(0,8).map(r=>({label:r.label, value:r.n, valueText:`${r.n}x`, note:''})), '#7A52D1');
+  setRepList('defects','repDefects', group(orders, o=>defectGroup(o.defeito)).sort((a,b)=>b.value-a.value));
+  setRepList('brands','repBrands', group(orders, o=>o.marca||'Sem marca').sort((a,b)=>b.value-a.value), 'var(--teal)');
+  setRepList('models','repModels',
+    group(state.orders.filter(o=>inRange(o.dataAbertura, from, to)), o=>orderDeviceLabel(o)==='—'?'':orderDeviceLabel(o))
+      .sort((a,b)=>b.n-a.n || String(a.label).localeCompare(String(b.label))).map(r=>({label:r.label, value:r.n, valueText:`${r.n}x`, note:''})), '#7A52D1');
 
   /* produtos vendidos */
   const prod = {};
@@ -71,14 +105,13 @@ function renderReports(){
     const k = i.produtoNome; prod[k] = prod[k] || {qtd:0, rev:0, profit:0};
     prod[k].qtd += i.quantidade; prod[k].rev += i.quantidade*i.precoUnit; prod[k].profit += i.quantidade*(i.precoUnit-i.custoUnit);
   });
-  document.getElementById('repProducts').innerHTML = barList(Object.entries(prod).map(([label,v])=>({label, value:v.profit, valueText:fmt(v.profit), note:`${v.qtd} un. · ${fmt(v.rev)}`})).sort((a,b)=>b.value-a.value).slice(0,8), 'var(--amber)');
 
   /* celulares vendidos entram junto com os produtos, por modelo */
   const devSold = state.devices.filter(d=>d.status==='Vendido' && inRange(d.dataVenda, from, to));
   const devProfit = devSold.reduce((s,d)=>s+deviceProfit(d),0);
   const devRev = devSold.reduce((s,d)=>s+deviceRevenue(d),0);
   devSold.forEach(d=>{ const k = deviceLabel(d); prod[k] = prod[k] || {qtd:0, rev:0, profit:0}; prod[k].qtd += 1; prod[k].rev += deviceRevenue(d); prod[k].profit += deviceProfit(d); });
-  document.getElementById('repProducts').innerHTML = barList(Object.entries(prod).map(([label,v])=>({label, value:v.profit, valueText:fmt(v.profit), note:`${v.qtd} un. · ${fmt(v.rev)}`})).sort((a,b)=>b.value-a.value).slice(0,8), 'var(--amber)');
+  setRepList('products','repProducts', Object.entries(prod).map(([label,v])=>({label, value:v.profit, valueText:fmt(v.profit), note:`${v.qtd} un. · ${fmt(v.rev)}`})).sort((a,b)=>b.value-a.value), 'var(--amber)');
 
   /* de onde vem o lucro */
   const salesProfit = t.profit + t.expense - orderProfit - devProfit;
