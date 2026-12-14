@@ -22,10 +22,11 @@ function maquinaTaxas(){
   if(maqCache) return maqCache;
   let m = profile && profile.maquininha && typeof profile.maquininha==='object' ? profile.maquininha : null;
   if(!m){ try{ const raw = JSON.parse(localStorage.getItem(MAQ_LS)||'null'); if(raw && typeof raw==='object') m = raw; }catch(e){} }
+  const padrao = !m;          // o usuário ainda não cadastrou as taxas da maquininha dele
   m = m || MAQ_PADRAO;
   const credito = {}; for(let n=1;n<=MAQ_MAX_PARCELAS;n++){ const v = Number(m.credito && m.credito[n]); credito[n] = isFinite(v) && v>=0 ? v : (MAQ_PADRAO.credito[n]); }
   const deb = Number(m.debito);
-  maqCache = {nome:m.nome||'Maquininha', debito: isFinite(deb) && deb>=0 ? deb : MAQ_PADRAO.debito, credito};
+  maqCache = {padrao, nome:m.nome||'Maquininha', debito: isFinite(deb) && deb>=0 ? deb : MAQ_PADRAO.debito, credito};
   return maqCache;
 }
 function resetMaqCache(){ maqCache = null; }
@@ -42,6 +43,13 @@ async function saveMaquininha(m){
     showToast('Salvo só neste aparelho. Para guardar na conta, rode a linha da maquininha no migracoes.sql (Supabase).');
     return false;
   }
+}
+/* aviso reutilizado nas telas que calculam cartão (venda, celular, orçamento) */
+function maqAviso(curto){
+  const t = maquinaTaxas();
+  return t.padrao
+    ? `<b>Taxas padrão da Ton.</b> O sistema ainda só traz as taxas da Ton, e elas variam conforme o seu plano. Se a sua maquininha for outra, cadastre as suas taxas em <b>Minha conta &gt; Maquininha de cartão</b>; senão o cálculo fica errado.`
+    : (curto ? `Taxas da sua maquininha (${esc(t.nome)}), cadastradas em Minha conta.` : `Taxas da sua maquininha <b>${esc(t.nome)}</b>, cadastradas em Minha conta.`);
 }
 const maqPct = v => (v*100).toFixed(2).replace('.',',') + '%';
 
@@ -71,13 +79,13 @@ function cardBox(host, getBase, onChange){
     const t = maquinaTaxas(), c = calc();
     const opts = []; for(let i=1;i<=MAQ_MAX_PARCELAS;i++) opts.push(`<option value="${i}" ${i===prefs.n?'selected':''}>${i===1?'À vista (1x)':i+'x'} · taxa ${maqPct(t.credito[i])}</option>`);
     host.innerHTML = `<div class="cardbox">
-      <div class="pixbox-title">Cartão · ${esc(t.nome)}</div>
+      <div class="pixbox-title">Cartão · ${t.padrao ? 'taxas padrão da Ton' : esc(t.nome)}</div>
+      <div class="maq-warn ${t.padrao?'on':''}">${maqAviso(true)}</div>
       <div class="chip-row" style="margin-top:0;"><button type="button" class="chip ${prefs.tipo==='debito'?'chip-on':''}" data-ctipo="debito">Débito · ${maqPct(t.debito)}</button><button type="button" class="chip ${prefs.tipo==='credito'?'chip-on':''}" data-ctipo="credito">Crédito</button></div>
       ${prefs.tipo==='credito' ? `<div class="field" style="margin-top:8px;"><label>Parcelas</label><select data-cparc>${opts.join('')}</select></div>` : ''}
       <div class="pixbox-label" style="margin-top:8px;">Quem paga a taxa da maquininha?</div>
       <div class="chip-row" style="margin-top:0;"><button type="button" class="chip ${prefs.quem==='loja'?'chip-on':''}" data-cquem="loja">Eu assumo</button><button type="button" class="chip ${prefs.quem==='cliente'?'chip-on':''}" data-cquem="cliente">Repassar ao cliente</button></div>
       <div class="cardbox-res" id="cardRes"></div>
-      <div class="subtle" style="font-size:11.5px;margin-top:6px;">Taxas cadastradas em Minha conta. Confira com o plano da sua maquininha.</div>
     </div>`;
     fillRes();
   }
@@ -111,12 +119,15 @@ function maqAccountHtml(){
   let cred = ''; for(let n=1;n<=MAQ_MAX_PARCELAS;n++) cred += `<div class="field"><label>${n===1?'À vista':n+'x'} (%)</label>${inp('c'+n, t.credito[n])}</div>`;
   return `<div class="panel acc-sec" id="accMaqSec">
     <div class="acc-h">Maquininha de cartão</div>
-    <div class="subtle" style="margin-bottom:10px;">Cadastre as taxas do seu plano (estão no app da maquininha). Na venda no cartão o sistema calcula quanto o cliente paga, a taxa e quanto você recebe, e deixa você escolher quem paga a taxa.</div>
+    <div class="maq-warn on" id="accMaqStatus">${t.padrao
+      ? '<b>Você ainda está usando as taxas padrão da Ton.</b> Por enquanto o sistema só traz as taxas da Ton, e elas variam conforme o plano. Se a sua maquininha for outra (Stone, PagBank, Mercado Pago, SumUp, InfinitePay...), preencha abaixo com as taxas do seu contrato e salve.'
+      : 'Taxas salvas para a maquininha <b>' + esc(t.nome) + '</b>. Se mudar de maquininha ou de plano, atualize aqui.'}</div>
+    <div class="subtle" style="margin:8px 0 10px;">As taxas estão no app da sua maquininha ou no contrato. Na venda no cartão o sistema calcula quanto o cliente paga, a taxa e quanto você recebe, e deixa você escolher quem paga a taxa.</div>
     <div class="acc-grid"><div class="field"><label>Nome da maquininha</label><input data-maq="nome" maxlength="20" placeholder="Ex.: Ton, Moderninha" value="${esc(t.nome)}"></div>
       <div class="field"><label>Débito (%)</label>${inp('deb', t.debito)}</div></div>
     <div class="acc-h" style="font-size:13px;margin:6px 0;">Crédito por parcelas</div>
     <div class="maq-grid">${cred}</div>
-    <div class="acc-actions"><button class="btn btn-primary" data-maq-save>Salvar taxas</button></div>
+    <div class="acc-actions"><button class="btn btn-primary" data-maq-save>${t.padrao ? 'Confirmar e salvar taxas' : 'Salvar taxas'}</button></div>
   </div>`;
 }
 function maqAccountBind(root){
@@ -127,6 +138,10 @@ function maqAccountBind(root){
     for(let n=1;n<=MAQ_MAX_PARCELAS;n++) out.credito[n] = num('c'+n)/100;
     const vals = [out.debito].concat(Object.values(out.credito));
     if(vals.some(v=>!isFinite(v) || v<0 || v>0.5)){ showToast('Confira as taxas: use números entre 0 e 50.'); return; }
-    if(await saveMaquininha(out)) showToast('Taxas da maquininha salvas.');
+    if(await saveMaquininha(out)){
+      showToast('Taxas da maquininha salvas.');
+      const st = sec.querySelector('#accMaqStatus'); if(st){ st.classList.remove('on'); st.innerHTML = 'Taxas salvas para a maquininha <b>' + esc(out.nome) + '</b>. Se mudar de maquininha ou de plano, atualize aqui.'; }
+      sec.querySelector('[data-maq-save]').textContent = 'Salvar taxas';
+    }
   });
 }

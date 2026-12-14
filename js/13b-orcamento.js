@@ -74,6 +74,7 @@ function updatePaymentBreakdown(){
   if(currentBudgetBase <= 0) return;
   const pay = computeBudgetPayment();
   document.getElementById('cardOptionsBox').style.display = pay.method==='cartao' ? 'block' : 'none';
+  const note = document.getElementById('maqNote'); note.innerHTML = maqAviso(true); note.classList.toggle('on', maquinaTaxas().padrao);
   document.getElementById('installmentsBox').style.display = pay.parcelado ? '' : 'none';
 
   document.getElementById('resultInstallmentValue').textContent = (pay.n>1 ? pay.n+'x de ' : '') + fmt(pay.installment);

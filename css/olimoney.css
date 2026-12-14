@@ -1116,3 +1116,5 @@ button.dev-icon{border:0;cursor:pointer}
 .maq-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .maq-grid .field label{font-size:11.5px}
 .cardbox-row b{white-space:nowrap}
+.maq-warn{font-size:12px;line-height:1.45;color:var(--ink-soft);margin:6px 0 8px}
+.maq-warn.on{background:var(--amber-tint);border:1px solid var(--amber);color:var(--ink);border-radius:8px;padding:8px 10px}
