@@ -73,22 +73,24 @@ function renderReports(){
   document.getElementById('reportPeriods').innerHTML = REPORT_PERIODS.map(x=>`<button class="stage-chip ${x.key===reportPeriod?'on':''}" data-rperiod="${x.key}">${x.label}</button>`).join('');
 
   const t = computeTotals(from,to);
-  const orders = state.orders.filter(o=>o.pago && inRange(o.dataPagamento, from, to));
-  const orderProfit = orders.reduce((s,o)=>s+orderRevenue(o)-orderCost(o),0);
-  const orderRev = orders.reduce((s,o)=>s+orderRevenue(o),0);
+  /* fiado: cada venda conta pela parte que foi paga no período (w = 0 a 1) */
+  const ow = o=>realFrac('os', o, o.dataPagamento, from, to);
+  const orders = state.orders.filter(o=>o.pago && ow(o)>0);
+  const orderProfit = orders.reduce((s,o)=>s+(orderRevenue(o)-orderCost(o))*ow(o),0);
+  const orderRev = orders.reduce((s,o)=>s+orderRevenue(o)*ow(o),0);
   document.getElementById('repRevenue').textContent = fmt(t.revenue);
   document.getElementById('repProfit').textContent = fmt(t.profit);
   document.getElementById('repProfitNote').textContent = t.revenue>0 ? `Margem de ${(t.profit/t.revenue*100).toFixed(0)}% depois dos gastos` : 'Sem receitas no período';
   document.getElementById('repTicket').textContent = orders.length ? fmt(orderRev/orders.length) : '—';
   document.getElementById('repTicketNote').textContent = `${orders.length} serviço(s) pago(s)`;
-  const delivered = state.orders.filter(o=>o.pago && inRange(o.dataPagamento, from, to));
+  const delivered = orders;
   const back = delivered.filter(o=>o.retornouGarantia).length;
   document.getElementById('repReturn').textContent = delivered.length ? `${(back/delivered.length*100).toFixed(0)}%` : '—';
   document.getElementById('repReturnNote').textContent = `${back} de ${delivered.length} voltaram em garantia`;
 
   const group = (list, keyFn)=>{
     const m = {};
-    list.forEach(o=>{ const k = keyFn(o); if(!k) return; (m[k] = m[k] || {n:0, rev:0, profit:0}); m[k].n++; m[k].rev += orderRevenue(o); m[k].profit += orderRevenue(o)-orderCost(o); });
+    list.forEach(o=>{ const k = keyFn(o); if(!k) return; const w = (list===orders) ? ow(o) : 1; (m[k] = m[k] || {n:0, rev:0, profit:0}); m[k].n++; m[k].rev += orderRevenue(o)*w; m[k].profit += (orderRevenue(o)-orderCost(o))*w; });
     return Object.entries(m).map(([label,v])=>({label, value:v.profit, valueText:fmt(v.profit), note:`${v.n} OS · ${fmt(v.rev)}`, n:v.n}));
   };
   setRepList('defects','repDefects', group(orders, o=>defectGroup(o.defeito)).sort((a,b)=>b.value-a.value));
@@ -101,16 +103,18 @@ function renderReports(){
   const prod = {};
   state.saleItems.forEach(i=>{
     const s = state.sales.find(x=>x.id===i.saleId);
-    if(!s || !inRange(s.data, from, to)) return;
+    if(!s) return;
+    const w = realFrac('venda', s, s.data, from, to); if(!(w>0)) return;
     const k = i.produtoNome; prod[k] = prod[k] || {qtd:0, rev:0, profit:0};
-    prod[k].qtd += i.quantidade; prod[k].rev += i.quantidade*i.precoUnit; prod[k].profit += i.quantidade*(i.precoUnit-i.custoUnit);
+    prod[k].qtd += i.quantidade; prod[k].rev += i.quantidade*i.precoUnit*w; prod[k].profit += i.quantidade*(i.precoUnit-i.custoUnit)*w;
   });
 
   /* celulares vendidos entram junto com os produtos, por modelo */
-  const devSold = state.devices.filter(d=>d.status==='Vendido' && inRange(d.dataVenda, from, to));
-  const devProfit = devSold.reduce((s,d)=>s+deviceProfit(d),0);
-  const devRev = devSold.reduce((s,d)=>s+deviceRevenue(d),0);
-  devSold.forEach(d=>{ const k = deviceLabel(d); prod[k] = prod[k] || {qtd:0, rev:0, profit:0}; prod[k].qtd += 1; prod[k].rev += deviceRevenue(d); prod[k].profit += deviceProfit(d); });
+  const dw = d=>realFrac('celular', d, d.dataVenda, from, to);
+  const devSold = state.devices.filter(d=>d.status==='Vendido' && dw(d)>0);
+  const devProfit = devSold.reduce((s,d)=>s+deviceProfit(d)*dw(d),0);
+  const devRev = devSold.reduce((s,d)=>s+deviceRevenue(d)*dw(d),0);
+  devSold.forEach(d=>{ const k = deviceLabel(d); prod[k] = prod[k] || {qtd:0, rev:0, profit:0}; prod[k].qtd += 1; prod[k].rev += deviceRevenue(d)*dw(d); prod[k].profit += deviceProfit(d)*dw(d); });
   setRepList('products','repProducts', Object.entries(prod).map(([label,v])=>({label, value:v.profit, valueText:fmt(v.profit), note:`${v.qtd} un. · ${fmt(v.rev)}`})).sort((a,b)=>b.value-a.value), 'var(--amber)');
 
   /* de onde vem o lucro */

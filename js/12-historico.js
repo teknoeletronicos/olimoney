@@ -39,9 +39,19 @@ document.getElementById('histTypes').addEventListener('click', e=>{
 
 function buildHistoryEntries(){
   const entries = [];
+  /* venda fiada: um lançamento por pagamento recebido (ou um lançamento zerado, enquanto nada foi pago) */
+  const fiadoEntradas = (base, origem, ent, custoTotal)=>{
+    const parc = fiadoParcelasDe(origem, ent, custoTotal);
+    if(!parc) return false;
+    const f = fiadoVinculo(origem, ent.id);
+    if(!parc.length) entries.push(Object.assign({}, base, {data:f.data, tipoLabel:base.tipoLabel.split(' · ')[0]+' · Fiado (nada recebido)', valor:0, custo:0}));
+    parc.forEach(p=>entries.push(Object.assign({}, base, {data:p.data, tipoLabel:base.tipoLabel.split(' · ')[0]+' · Fiado ('+(p.tipo==='entrada'?'entrada':'pagamento')+')', forma:p.forma, valor:p.valor, custo:p.custo})));
+    return true;
+  };
   state.orders.forEach(o=>{
     if(o.pago){
-      entries.push({id:o.id, data:o.dataPagamento, tipo:'servico', tipoLabel:'Serviço', desc:`${o.cliente} — ${[o.marca,o.aparelho].filter(Boolean).join(' ')}`, valor:orderRevenue(o), custo:orderCost(o)});
+      const base = {id:o.id, data:o.dataPagamento, tipo:'servico', tipoLabel:'Serviço', desc:`${o.cliente} — ${[o.marca,o.aparelho].filter(Boolean).join(' ')}`, valor:orderRevenue(o), custo:orderCost(o)};
+      if(!fiadoEntradas(base, 'os', o, orderCost(o))) entries.push(base);
     }
   });
   state.sales.forEach(s=>{
@@ -50,11 +60,14 @@ function buildHistoryEntries(){
       const detalhes = [it.marca, it.modelo, it.cor].filter(Boolean).join(' · ');
       return `${it.quantidade}x ${it.produtoNome}${detalhes ? ` (${detalhes})` : ''}`;
     }).join(', ') : 'Venda sem itens registrados';
-    entries.push({id:s.id, data:s.data, tipo:'venda', tipoLabel:`Venda · ${s.formaPagamento}`, forma:s.formaPagamento, desc, valor:s.total, custo:Number(s.taxaMaquina||0)+items.reduce((a,it)=>a+Number(it.quantidade)*Number(it.custoUnit||0),0)});
+    const base = {id:s.id, data:s.data, tipo:'venda', tipoLabel:`Venda · ${s.formaPagamento}`, forma:s.formaPagamento, desc, valor:s.total, custo:saleCost(s)};
+    if(!fiadoEntradas(base, 'venda', s, saleCost(s))) entries.push(base);
   });
   state.devices.forEach(d=>{
     if(d.status==='Vendido'){
-      entries.push({id:d.id, data:d.dataVenda, tipo:'aparelho', tipoLabel:`Celular · ${d.formaPagamento||'—'}`, forma:d.formaPagamento||'Outro', desc:`${deviceLabel(d)}${d.cor?' '+d.cor:''}${d.compradorNome?' — '+d.compradorNome:''}`, valor:deviceRevenue(d), custo:deviceTotalCost(d)+Number(d.taxaMaquina||0)});
+      const cdev = deviceTotalCost(d)+Number(d.taxaMaquina||0);
+      const base = {id:d.id, data:d.dataVenda, tipo:'aparelho', tipoLabel:`Celular · ${d.formaPagamento||'—'}`, forma:d.formaPagamento||'Outro', desc:`${deviceLabel(d)}${d.cor?' '+d.cor:''}${d.compradorNome?' — '+d.compradorNome:''}`, valor:deviceRevenue(d), custo:cdev};
+      if(!fiadoEntradas(base, 'celular', d, cdev)) entries.push(base);
     }
   });
   state.expenses.forEach(g=>{
@@ -80,6 +93,8 @@ async function deleteSale(saleId){
     }
     const {error:e2} = await sb.from('sales').delete().eq('id', saleId);
     if(e2) throw e2;
+    const fiv = fiadoVinculo('venda', saleId);
+    if(fiv){ await sb.from('receivables').delete().eq('id', fiv.id); state.receivables = state.receivables.filter(f=>f.id!==fiv.id); }
     state.sales = state.sales.filter(s=>s.id!==saleId);
     state.saleItems = state.saleItems.filter(si=>si.saleId!==saleId);
     renderDashboard(); renderStock(); renderHistory();

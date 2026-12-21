@@ -30,8 +30,9 @@ function buildClients(){
     c.nome = last.cliente; c.telefone = c.orders.map(o=>o.telefone).find(Boolean) || '';
     ['cpf','rua','numero','bairro'].forEach(f=>{ c[f] = c.orders.map(o=>o[f]).find(Boolean) || ''; });
     const valid = c.orders.filter(o=>o.status!=='Cancelada');
-    c.total = valid.filter(o=>o.pago).reduce((s,o)=>s+orderRevenue(o),0);
-    c.aReceber = valid.filter(o=>!o.pago).reduce((s,o)=>s+orderRevenue(o),0);
+    const fv = o=>fiadoVinculo('os', o);
+    c.total = valid.filter(o=>o.pago).reduce((s,o)=>{ const f = fv(o); return s + (f ? fiadoPago(f) : orderRevenue(o)); },0);
+    c.aReceber = valid.filter(o=>!o.pago).reduce((s,o)=>s+orderRevenue(o),0) + valid.filter(o=>o.pago).reduce((s,o)=>{ const f = fv(o); return s + (f ? fiadoSaldo(f) : 0); },0);
     c.ultima = last.dataAbertura;
     c.retornos = c.orders.filter(o=>o.retornouGarantia).length;
     c.garantiaAtiva = c.orders.some(o=>o.pago && o.garantiaAte && o.garantiaAte>=today && !o.retornouGarantia);

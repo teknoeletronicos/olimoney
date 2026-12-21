@@ -2,8 +2,8 @@
    FIADO (venda a prazo)
    - Forma de pagamento "Fiado" no balcão (PDV), na OS e na venda de celular:
      o cliente pode dar uma entrada e pagar o resto depois.
-   - A venda continua entrando no faturamento e no lucro no dia em que foi feita;
-     o Caixa do dia só conta o dinheiro que realmente entrou (entrada e cada pagamento).
+   - Faturamento, lucro e Caixa do dia só contam o que o cliente realmente pagou (entrada e cada pagamento),
+     no dia do pagamento; o custo entra na mesma proporção.
    - A aba "Fiado" mostra quem deve, registra cada pagamento e cobra pelo WhatsApp.
    Os dados ficam na tabela "receivables" (SQL em banco/migracoes.sql).
    ============================================================ */
@@ -85,7 +85,7 @@ function fiadoBox(host, opts){
     <div class="field" data-formawrap style="display:none;"><label>A entrada foi paga em</label>
       <div class="chip-row" data-chips style="margin-top:0;">${FIADO_FORMAS.map(p=>`<button type="button" class="chip ${p===forma?'chip-on':''}" data-forma="${p}">${p}</button>`).join('')}</div></div>
     <div class="fb-sum" data-sum></div>
-    <div class="subtle">A venda entra no seu faturamento hoje. O dinheiro só entra no Caixa quando o cliente pagar.</div>
+    <div class="subtle">O faturamento, o lucro e o Caixa só contam o que o cliente pagar, no dia em que pagar.</div>
   </div>`;
   const refresh = ()=>{
     const total = Number(opts.getTotal()||0), ent = Number($('entrada').value||0);

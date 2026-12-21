@@ -72,10 +72,11 @@ function daysSince(iso){
 function renderOrdersKpis(){
   const active = state.orders.filter(o=>['Aberta','Em Andamento','Aguardando Peça'].includes(o.status)).length;
   const ready = state.orders.filter(o=>o.status==='Finalizada').length;
-  const toReceive = state.orders.filter(o=>!o.pago && o.status!=='Cancelada').reduce((s,o)=>s+orderRevenue(o),0);
+  const toReceive = state.orders.filter(o=>!o.pago && o.status!=='Cancelada').reduce((s,o)=>s+orderRevenue(o),0)
+    + (state.receivables||[]).filter(f=>f.origem==='os').reduce((s,f)=>s+fiadoSaldo(f),0);
   const [from,to] = monthRange(monthISO());
   let revenue=0, cost=0;
-  state.orders.forEach(o=>{ if(o.pago && inRange(o.dataPagamento, from, to)){ revenue+=orderRevenue(o); cost+=orderCost(o); } });
+  state.orders.forEach(o=>{ if(!o.pago) return; const fr = realFrac('os', o, o.dataPagamento, from, to); revenue+=orderRevenue(o)*fr; cost+=orderCost(o)*fr; });
   document.getElementById('ordersKpiActive').textContent = active;
   document.getElementById('ordersKpiReady').textContent = ready;
   document.getElementById('ordersKpiReceive').textContent = fmt(toReceive);
