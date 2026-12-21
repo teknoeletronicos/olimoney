@@ -105,9 +105,10 @@ function openOrderModal(orderOrPrefill, forceNew){
           <label class="checkbox-row os-check"><input type="checkbox" id="f_pago" ${order.pago?'checked':''}><span><b>Cliente já pagou</b></span></label>
           <div class="os-row" id="wrap_dataPagamento" style="${order.pago?'':'display:none;'}">
             <div class="field"><label for="f_dataPagamento">Data do pagamento</label><input id="f_dataPagamento" type="date" value="${order.dataPagamento||todayISO()}"></div>
-            <div class="field"><label for="f_forma">Forma de pagamento</label><select id="f_forma"><option value="">Não informada</option>${PAY_METHODS.map(p=>`<option ${order.formaPagamento===p?'selected':''}>${p}</option>`).join('')}</select></div>
+            <div class="field"><label for="f_forma">Forma de pagamento</label><select id="f_forma"><option value="">Não informada</option>${PAY_METHODS_FIADO.map(p=>`<option ${order.formaPagamento===p?'selected':''}>${p}</option>`).join('')}</select></div>
           </div>
           <div id="osPixHost" style="display:none;"></div>
+          <div id="osFiadoHost" style="display:none;"></div>
         </div>
 
         <div class="os-block">
@@ -210,12 +211,25 @@ function openOrderModal(orderOrPrefill, forceNew){
     host.style.display = on ? '' : 'none';
     if(on){ if(!osPix) osPix = pixBox(host, ()=>Number(document.getElementById('f_valor').value||0)); else osPix.refresh(); }
   };
+  /* fiado: entrada + data combinada (se a OS já tem fiado lançado, só mostra o saldo) */
+  let osFiado = null;
+  const fiadoDaOs = ()=> editing ? state.receivables.find(f=>f.origem==='os' && f.origemId===order.id) : null;
+  const syncOsFiado = ()=>{
+    const on = document.getElementById('f_pago').checked && document.getElementById('f_forma').value==='Fiado';
+    const host = document.getElementById('osFiadoHost');
+    host.style.display = on ? '' : 'none';
+    if(!on) return;
+    const ex = fiadoDaOs();
+    if(ex){ host.innerHTML = `<div class="fiadobox"><div class="fb-title">Fiado já lançado</div><div class="subtle">Saldo: <b>${fmt(fiadoSaldo(ex))}</b>. Veja e receba pagamentos na aba Fiado.</div></div>`; osFiado = null; return; }
+    if(!osFiado){ osFiado = fiadoBox(host, {getTotal:()=>Number(document.getElementById('f_valor').value||0), askClient:false}); } else osFiado.refresh();
+  };
   document.getElementById('f_pago').addEventListener('change', function(){
     document.getElementById('wrap_dataPagamento').style.display = this.checked ? '' : 'none';
-    syncOsPix();
+    syncOsPix(); syncOsFiado();
   });
-  document.getElementById('f_forma').addEventListener('change', syncOsPix);
-  document.getElementById('f_valor').addEventListener('input', ()=>{ if(osPix && document.getElementById('osPixHost').style.display!=='none') osPix.refresh(); });
+  document.getElementById('f_forma').addEventListener('change', ()=>{ syncOsPix(); syncOsFiado(); });
+  document.getElementById('f_valor').addEventListener('input', ()=>{ if(osPix && document.getElementById('osPixHost').style.display!=='none') osPix.refresh(); if(osFiado) osFiado.refresh(); });
+  syncOsFiado();
   document.getElementById('f_retornouGarantia').addEventListener('change', function(){
     document.getElementById('wrap_dataRetorno').style.display = this.checked ? '' : 'none';
   });
@@ -248,9 +262,15 @@ function openOrderModal(orderOrPrefill, forceNew){
     updated.garantiaAte = document.getElementById('f_garantiaAte').value;
     if(!updated.garantiaAte && updated.pago && updated.garantiaDias>0) updated.garantiaAte = warrantyEndDate(updated.dataPagamento, updated.garantiaDias);
 
+    let fi = null;
+    if(updated.pago && updated.formaPagamento==='Fiado' && !fiadoDaOs()){
+      fi = osFiado ? osFiado.read({nome:cliente, tel:updated.telefone}) : {erro:'Preencha os dados do fiado'};
+      if(fi.erro){ showToast(fi.erro); return false; }
+    }
     try{
       const saved = await saveOrderToDb(updated, editing);
       if(editing) Object.assign(order, saved); else state.orders.push(saved);
+      if(fi) await fiadoCriarSeguro({origem:'os', origemId:saved.id, cliente:fi.nome, telefone:fi.tel, descricao:`${orderDeviceLabel(saved)}${saved.defeito?' — '+saved.defeito:''}`, total:fi.total, entrada:fi.entrada, formaEntrada:fi.formaEntrada, vencimento:fi.vencimento, data:updated.dataPagamento});
       renderOrders(); renderDashboard();
       showToast(editing ? 'Ordem atualizada' : 'Ordem criada');
       const printBox = document.getElementById('f_printIntake');

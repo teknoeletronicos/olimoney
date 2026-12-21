@@ -20,6 +20,7 @@ function openCartModal(preselectProductId){
   let payment = 'Dinheiro';   // forma de pagamento escolhida
   let card = null;            // caixa do cartão (taxa da maquininha)
   let pix = null;             // caixa do QR Code (só aparece em Pix)
+  let fiado = null;           // campos do fiado (entrada, data de pagamento)
 
   /* ---------- layout do PDV ---------- */
   document.querySelector('#modalBackdrop .modal').classList.add('modal-wide');
@@ -44,8 +45,10 @@ function openCartModal(preselectProductId){
             <button type="button" data-pay="Dinheiro" class="active">Dinheiro</button>
             <button type="button" data-pay="Pix">Pix</button>
             <button type="button" data-pay="Cartão">Cartão</button>
+            <button type="button" data-pay="Fiado">Fiado</button>
             <button type="button" data-pay="Outro">Outro</button>
           </div>
+          <div id="pdvFiadoHost" style="display:none;"></div>
           <div id="pdvPixHost" style="display:none;"></div>
           <div id="pdvCardHost" style="display:none;"></div>
           <div class="pdv-fields">
@@ -182,6 +185,7 @@ function openCartModal(preselectProductId){
     document.getElementById('modalSave').textContent = cart.length ? `Finalizar venda · ${fmt(t.total)}` : 'Finalizar venda';
     if(pix && payment==='Pix') pix.refresh();
     if(card && payment==='Cartão') card.refresh();
+    if(fiado && payment==='Fiado') fiado.refresh();
   }
 
   document.getElementById('pdvCart').addEventListener('click', e=>{
@@ -208,6 +212,9 @@ function openCartModal(preselectProductId){
     cardHost.style.display = p==='Cartão' ? '' : 'none';
     if(p==='Cartão' && !card) card = cardBox(cardHost, ()=>baseValue(), ()=>updateTotals());
     document.getElementById('pdvRecebidoWrap').style.display = p==='Dinheiro' ? '' : 'none';
+    const fiHost = document.getElementById('pdvFiadoHost');
+    fiHost.style.display = p==='Fiado' ? '' : 'none';
+    if(p==='Fiado' && !fiado) fiado = fiadoBox(fiHost, {getTotal:()=>totals().total, askClient:true});
     const pixHost = document.getElementById('pdvPixHost');
     pixHost.style.display = p==='Pix' ? '' : 'none';
     if(p==='Pix' && !pix) pix = pixBox(pixHost, ()=>totals().total);
@@ -243,6 +250,8 @@ function openCartModal(preselectProductId){
     if(cart.length===0){ showToast('Adicione ao menos um produto'); return false; }
     const t = totals();
     const data = document.getElementById('pdvData').value || todayISO();
+    let fi = null;
+    if(payment==='Fiado'){ fi = fiado.read(); if(fi.erro){ showToast(fi.erro); return false; } }
     const saleObj = {formaPagamento:payment, desconto:t.desconto, taxaMaquina:t.taxaMaquina, subtotal:t.subtotal, total:t.total, data};
     try{
       const salePayload = Object.assign(saleToDb(saleObj), {user_id: currentUser.id});
@@ -266,7 +275,11 @@ function openCartModal(preselectProductId){
       state.sales.push(saleObj);
       itemRows.forEach(r=> state.saleItems.push(saleItemFromDb(r)));
     }catch(e){ showToast('Erro ao registrar venda: ' + e.message); return false; }
-    renderStock(); renderDashboard();
+    if(fi){
+      const desc = cart.map(i=>`${i.quantidade}x ${i.produtoNome}`).join(', ');
+      await fiadoCriarSeguro({origem:'venda', origemId:saleObj.id, cliente:fi.nome, telefone:fi.tel, descricao:desc, total:t.total, entrada:fi.entrada, formaEntrada:fi.formaEntrada, vencimento:fi.vencimento, data});
+    }
+    renderStock(); renderDashboard(); if(typeof renderAlerts==='function') renderAlerts();
     showToast('Venda registrada · ' + fmt(t.total));
     return true;
   });

@@ -27,7 +27,7 @@ let BUSINESS_HOURS = "";          // horário de atendimento
 
 /* ============================= STATE ============================= */
 // Todos os dados do usuário logado ficam aqui em memória (carregados por fetchAllData).
-function emptyState(){ return { products: [], orders: [], expenses: [], sales: [], saleItems: [], orderMedia: [], suppliers: [], supplierParts: [], devices: [], deviceMedia: [] }; }
+function emptyState(){ return { products: [], orders: [], expenses: [], sales: [], saleItems: [], orderMedia: [], suppliers: [], supplierParts: [], devices: [], deviceMedia: [], receivables: [] }; }
 let state = emptyState();
 let currentUser = null;
 let license = { trialStart: null, licensed: false, email: '', plano: null, ciclo: null, planoAte: null, assinaturaStatus: null };

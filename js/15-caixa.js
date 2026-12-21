@@ -36,14 +36,14 @@ function computeCash(date){
   const lines = [];
   let fees = 0;
   state.orders.forEach(o=>{
-    if(o.pago && o.dataPagamento===date){
+    if(o.pago && o.dataPagamento===date && o.formaPagamento!=='Fiado'){
       const m = CASH_METHODS.includes(o.formaPagamento) ? o.formaPagamento : 'Não informada';
       byMethod[m] += orderRevenue(o);
       lines.push({tipo:'Serviço', desc:`${o.cliente} — ${orderDeviceLabel(o)}`, forma:m, valor:orderRevenue(o)});
     }
   });
   state.sales.forEach(s=>{
-    if(s.data===date){
+    if(s.data===date && s.formaPagamento!=='Fiado'){
       const m = CASH_METHODS.includes(s.formaPagamento) ? s.formaPagamento : 'Outro';
       byMethod[m] += Number(s.total); fees += Number(s.taxaMaquina||0);
       const items = state.saleItems.filter(i=>i.saleId===s.id).map(i=>`${i.quantidade}x ${i.produtoNome}`).join(', ');
@@ -51,11 +51,17 @@ function computeCash(date){
     }
   });
   state.devices.forEach(d=>{
-    if(d.status==='Vendido' && d.dataVenda===date){
+    if(d.status==='Vendido' && d.dataVenda===date && d.formaPagamento!=='Fiado'){
       const m = CASH_METHODS.includes(d.formaPagamento) ? d.formaPagamento : 'Outro';
       byMethod[m] += deviceRevenue(d); fees += Number(d.taxaMaquina||0);
       lines.push({tipo:'Celular', desc:`${deviceLabel(d)}${d.cor?' '+d.cor:''}${d.compradorNome?' — '+d.compradorNome:''}`, forma:m, valor:deviceRevenue(d)});
     }
+  });
+  /* fiado: só entra no caixa o dinheiro que o cliente realmente pagou (entrada e cada pagamento) */
+  if(typeof fiadoPagamentosDoDia==='function') fiadoPagamentosDoDia(date).forEach(({f,p})=>{
+    const m = CASH_METHODS.includes(p.forma) ? p.forma : 'Outro';
+    byMethod[m] += Number(p.valor);
+    lines.push({tipo:'Fiado', desc:`${f.cliente} — ${p.tipo==='entrada'?'entrada':'pagamento'}${f.descricao?' ('+f.descricao+')':''}`, forma:m, valor:Number(p.valor)});
   });
   const expenses = state.expenses.filter(g=>g.data===date);
   expenses.forEach(g=>lines.push({tipo:'Gasto', desc:g.descricao, forma:g.categoria, valor:-Number(g.valor)}));

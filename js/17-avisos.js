@@ -36,6 +36,10 @@ function buildAlerts(){
   if(delivered.length){
     add('bad', `${delivered.length} aparelho(s) entregue(s) sem pagamento registrado: ${fmt(delivered.reduce((s,o)=>s+orderRevenue(o),0))} a receber`, {goOrders:true});
   }
+  const fiAtr = (state.receivables||[]).filter(f=>typeof fiadoAtrasado==='function' && fiadoAtrasado(f));
+  if(fiAtr.length) add('bad', `${fiAtr.length} fiado(s) em atraso: ${fmt(fiAtr.reduce((s,f)=>s+fiadoSaldo(f),0))} a receber (${fiAtr.slice(0,3).map(f=>f.cliente).join(', ')}${fiAtr.length>3?'...':''})`, {goFiado:true});
+  const fiHoje = (state.receivables||[]).filter(f=>typeof fiadoQuitado==='function' && !fiadoQuitado(f) && f.vencimento===today);
+  if(fiHoje.length) add('warn', `${fiHoje.length} fiado(s) vencem hoje: ${fiHoje.map(f=>f.cliente).slice(0,3).join(', ')}`, {goFiado:true});
   const low = state.products.filter(p=>p.controlaEstoque && Number(p.estoque)<=Number(p.estoqueMinimo));
   if(low.length) add('warn', `${low.length} produto(s) com estoque baixo: ${low.slice(0,3).map(p=>p.nome).join(', ')}${low.length>3?'...':''}`, {goStock:true});
 
@@ -69,6 +73,7 @@ function renderAlerts(){
           ${wa?`<a class="btn btn-sm" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>`:''}
           ${a.order?`<button class="btn btn-sm" data-alert-os="${a.order.id}">Abrir OS</button>`:''}
           ${a.goOrders?`<button class="btn btn-sm" data-alert-go="orders">Ver ordens</button>`:''}
+          ${a.goFiado?`<button class="btn btn-sm" data-alert-go="fiado">Ver fiado</button>`:''}
           ${a.goStock?`<button class="btn btn-sm" data-alert-go="stock">Ver estoque</button>`:''}
           ${a.goDevices?`<button class="btn btn-sm" data-alert-go="devices">Ver celulares</button>`:''}
           ${a.backup?`<button class="btn btn-sm" data-alert-backup="1">Fazer backup</button>`:''}

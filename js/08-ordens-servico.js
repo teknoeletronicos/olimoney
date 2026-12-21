@@ -221,15 +221,21 @@ function receiveOrderPayment(order){
     <div style="font-size:15px;margin-bottom:12px;"><b>${esc(order.cliente)}</b> · ${esc(orderDeviceLabel(order))}</div>
     <div class="pay-big num">${fmt(order.valorServico)}</div>
     <div class="field"><label>Como o cliente pagou?</label>
-      <div class="chip-row" id="receiveChips" style="margin-top:0;">${PAY_METHODS.map(p=>`<button type="button" class="chip ${p===forma?'chip-on':''}" data-forma="${p}">${p}</button>`).join('')}</div>
-    </div>`;
+      <div class="chip-row" id="receiveChips" style="margin-top:0;">${PAY_METHODS_FIADO.map(p=>`<button type="button" class="chip ${p===forma?'chip-on':''}" data-forma="${p}">${p}</button>`).join('')}</div>
+    </div>
+    <div id="recFiadoHost" style="display:none;"></div>`;
+  let recFiado = null;
   document.getElementById('receiveChips').addEventListener('click', e=>{
     const b = e.target.closest('[data-forma]'); if(!b) return;
     forma = b.dataset.forma;
     document.querySelectorAll('#receiveChips .chip').forEach(c=>c.classList.toggle('chip-on', c===b));
+    const fh = document.getElementById('recFiadoHost'); fh.style.display = forma==='Fiado' ? '' : 'none';
+    if(forma==='Fiado' && !recFiado) recFiado = fiadoBox(fh, {getTotal:()=>Number(order.valorServico||0), askClient:false});
   });
   openModal(async ()=>{
     const today = todayISO();
+    let fi = null;
+    if(forma==='Fiado'){ fi = recFiado.read({nome:order.cliente, tel:order.telefone}); if(fi.erro){ showToast(fi.erro); return false; } }
     const db = {pago:true, data_pagamento:today, forma_pagamento:forma};
     const loc = {pago:true, dataPagamento:today, formaPagamento:forma};
     if(!order.garantiaAte && Number(order.garantiaDias)>0){
@@ -237,7 +243,8 @@ function receiveOrderPayment(order){
     }
     try{
       await patchOrder(order, db, loc);
-      renderOrders(); renderDashboard(); showToast('Pagamento registrado');
+      if(fi) await fiadoCriarSeguro({origem:'os', origemId:order.id, cliente:fi.nome, telefone:fi.tel, descricao:`${orderDeviceLabel(order)}${order.defeito?' — '+order.defeito:''}`, total:fi.total, entrada:fi.entrada, formaEntrada:fi.formaEntrada, vencimento:fi.vencimento, data:today});
+      renderOrders(); renderDashboard(); if(typeof renderAlerts==='function') renderAlerts(); showToast(fi ? 'Fiado registrado' : 'Pagamento registrado');
       return true;
     }catch(e){ showToast('Erro: ' + e.message); return false; }
   });

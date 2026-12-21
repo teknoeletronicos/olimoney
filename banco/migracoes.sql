@@ -242,3 +242,41 @@ alter table public.profiles add column if not exists pix_contas jsonb;
 
 -- Maquininha: taxas do cartão da loja (débito e crédito de 1x a 21x)
 alter table public.profiles add column if not exists maquininha jsonb;
+
+-- =====================================================================
+-- Fiado (venda a prazo): quem deve, entrada, pagamentos e vencimento
+-- =====================================================================
+create table if not exists public.receivables (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  origem      text,                 -- venda, os ou celular
+  origem_id   uuid,                 -- id da venda / OS / celular de origem
+  cliente     text not null,
+  telefone    text,
+  descricao   text,
+  total       numeric(12,2) not null default 0,
+  vencimento  date,
+  data        date not null default current_date,
+  pagamentos  jsonb not null default '[]'::jsonb,   -- [{id, data, valor, forma, tipo}]
+  created_at  timestamptz not null default now()
+);
+
+alter table public.receivables enable row level security;
+
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='receivables' and policyname='receivables_select_own') then
+    create policy receivables_select_own on public.receivables for select using (auth.uid() = user_id);
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='receivables' and policyname='receivables_insert_own') then
+    create policy receivables_insert_own on public.receivables for insert with check (auth.uid() = user_id);
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='receivables' and policyname='receivables_update_own') then
+    create policy receivables_update_own on public.receivables for update using (auth.uid() = user_id);
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='receivables' and policyname='receivables_delete_own') then
+    create policy receivables_delete_own on public.receivables for delete using (auth.uid() = user_id);
+  end if;
+end $$;
+
+create index if not exists receivables_user_idx on public.receivables (user_id, vencimento);

@@ -19,9 +19,10 @@ function openSellModal(d){
       <div class="field"><label for="s_data">Data da venda</label><input id="s_data" type="date" value="${todayISO()}"></div>
     </div>
     <div class="field"><label>Forma de pagamento</label>
-      <div class="chip-row" id="s_formaChips" style="margin-top:0;">${PAY_METHODS.map(p=>`<button type="button" class="chip ${p===forma?'chip-on':''}" data-forma="${p}">${p}</button>`).join('')}</div></div>
+      <div class="chip-row" id="s_formaChips" style="margin-top:0;">${PAY_METHODS_FIADO.map(p=>`<button type="button" class="chip ${p===forma?'chip-on':''}" data-forma="${p}">${p}</button>`).join('')}</div></div>
     <div id="s_pixHost" style="display:${forma==='Pix'?'':'none'};margin-bottom:10px;"></div>
     <div id="s_cardHost" style="display:${forma==='Cartão'?'':'none'};margin-bottom:10px;"></div>
+    <div id="s_fiadoHost" style="display:none;margin-bottom:10px;"></div>
     <div class="os-row">
       <div class="field"><label for="s_nome">Nome do comprador</label><input id="s_nome" value="${esc(d.compradorNome||'')}"></div>
       <div class="field"><label for="s_tel">Telefone</label><input id="s_tel" inputmode="tel" value="${esc(d.compradorTelefone||'')}"></div>
@@ -31,7 +32,7 @@ function openSellModal(d){
     <div class="os-profit" id="s_profit"></div>
     <label class="checkbox-row os-check"><input type="checkbox" id="s_print" checked><span><b>Imprimir o termo de venda e garantia</b></span></label>`;
   const $ = id => document.getElementById(id);
-  let pixCtl = null, cardCtl = null;
+  let pixCtl = null, cardCtl = null, fiadoCtl = null;
   /* o que o comprador paga e a taxa da maquininha (se a taxa for repassada, o valor sobe) */
   const efetivo = ()=>{
     const base = Number($('s_preco').value||0);
@@ -43,6 +44,7 @@ function openSellModal(d){
     const lucro = price - deviceTotalCost(d) - taxa;
     if(pixCtl && forma==='Pix') pixCtl.refresh();
     if(cardCtl && forma==='Cartão') cardCtl.refresh();
+    if(fiadoCtl && forma==='Fiado') fiadoCtl.refresh();
     $('s_profit').innerHTML = `Lucro desta venda: <b style="color:${lucro<0?'var(--red)':'var(--teal)'};">${fmt(lucro)}</b> <span class="subtle">${price>0?`(${(lucro/price*100).toFixed(0)}% do valor)`:''}</span>`;
   };
   $('s_preco').addEventListener('input', upd);
@@ -56,6 +58,8 @@ function openSellModal(d){
     if(forma==='Cartão' && !cardCtl) cardCtl = cardBox($('s_cardHost'), ()=>Number($('s_preco').value||0), upd);
     $('s_pixHost').style.display = forma==='Pix' ? '' : 'none';
     if(forma==='Pix' && !pixCtl) pixCtl = pixBox($('s_pixHost'), ()=>Number($('s_preco').value||0));
+    $('s_fiadoHost').style.display = forma==='Fiado' ? '' : 'none';
+    if(forma==='Fiado' && !fiadoCtl) fiadoCtl = fiadoBox($('s_fiadoHost'), {getTotal:()=>Number($('s_preco').value||0), askClient:false});
     upd();
   });
   $('s_garChips').addEventListener('click', e=>{
@@ -65,6 +69,8 @@ function openSellModal(d){
   openModal(async ()=>{
     const price = Number($('s_preco').value||0);
     if(!(price>0)){ showToast('Informe o valor da venda'); return false; }
+    let fi = null;
+    if(forma==='Fiado'){ fi = fiadoCtl.read({nome:$('s_nome').value, tel:$('s_tel').value}); if(fi.erro){ showToast(fi.erro); return false; } }
     const ef = efetivo();
     const loc = {status:'Vendido', dataVenda:$('s_data').value||todayISO(), precoFinal:ef.price, formaPagamento:forma,
       taxaMaquina: ef.taxa,
@@ -73,7 +79,8 @@ function openSellModal(d){
       comprador_nome:loc.compradorNome, comprador_telefone:loc.compradorTelefone, garantia_dias:garantia};
     try{
       await patchDevice(d, db, loc);
-      renderDevices(); renderDashboard();
+      if(fi) await fiadoCriarSeguro({origem:'celular', origemId:d.id, cliente:fi.nome, telefone:fi.tel, descricao:`${deviceLabel(d)}${d.cor?' '+d.cor:''}`, total:fi.total, entrada:fi.entrada, formaEntrada:fi.formaEntrada, vencimento:fi.vencimento, data:loc.dataVenda});
+      renderDevices(); renderDashboard(); if(typeof renderAlerts==='function') renderAlerts();
       showToast('Venda registrada');
       if($('s_print').checked) setTimeout(()=>printSaleTerm(d), 300);
       return true;

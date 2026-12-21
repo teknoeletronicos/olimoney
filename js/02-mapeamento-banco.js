@@ -145,6 +145,7 @@ async function fetchAllData(){
     state.orderMedia = om.data.map(orderMediaFromDb);
     state.suppliers = sup.data.map(supplierFromDb);
     state.supplierParts = sp.data.map(partFromDb);
+    if(typeof fiadoCarregar==='function') await fiadoCarregar();
   }catch(e){
     showToast('Erro ao carregar dados: ' + e.message);
   }

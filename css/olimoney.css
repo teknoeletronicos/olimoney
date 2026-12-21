@@ -1011,6 +1011,7 @@ button.dev-icon{border:0;cursor:pointer}
   nav.navlist .navlink.active{background:rgba(47,91,255,.24); box-shadow:none; color:#fff;}
   nav.navlist .navlink.active svg{stroke:#8FA8FF;}
   /* na barra ficam: Painel, Ordens, Clientes, Estoque e Mais; o resto vai para a folha */
+  nav.navlist .navlink[data-view="fiado"],
   nav.navlist .navlink[data-view="peliculas"],
   nav.navlist .navlink[data-view="devices"],
   nav.navlist .navlink[data-view="cash"],
@@ -1130,3 +1131,25 @@ button.dev-icon{border:0;cursor:pointer}
 @keyframes splashTurn{from{transform:rotate(-140deg)}to{transform:rotate(0)}}
 @keyframes splashUp{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.splash-logo,.splash-logo svg,.splash-name,.splash-sub{animation:none}}
+
+/* ---- fiado ---- */
+.fiadobox{border:1px solid var(--line,#E3E8F0);border-radius:14px;padding:14px;background:#FFF9EC;margin:10px 0;}
+.fb-title{font-weight:800;margin-bottom:8px;}
+.fb-warn{background:#FDECEC;color:#B3261E;border-radius:10px;padding:8px 10px;font-size:13px;margin-bottom:8px;}
+.fb-sum{margin:8px 0 4px;font-size:14px;}
+.fb-red{color:var(--red,#C62828);}
+.fi-list{display:grid;gap:12px;margin-top:14px;}
+.fi-card{background:#fff;border:1px solid var(--line,#E3E8F0);border-radius:16px;padding:14px 16px;}
+.fi-card.is-late{border-color:#E8A3A3;background:#FFF8F8;}
+.fi-card.is-done{opacity:.75;}
+.fi-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;}
+.fi-name{font-weight:800;font-size:16px;}
+.fi-saldo{text-align:right;} .fi-saldo .num{font-size:20px;font-weight:800;}
+.fi-bar{height:6px;background:#E8ECF3;border-radius:99px;margin:10px 0 8px;overflow:hidden;}
+.fi-bar i{display:block;height:100%;background:var(--teal,#12A07A);border-radius:99px;}
+.fi-meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;}
+.fi-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;}
+.fi-late{background:#FDECEC;color:#B3261E;} .fi-today{background:#FFF1D6;color:#8A5A00;}
+.fi-hist{flex-basis:100%;margin-top:4px;font-size:14px;} .fi-hist summary{cursor:pointer;color:var(--muted,#667085);}
+.fi-pay{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed #E3E8F0;}
+.fi-pay .icon-btn{width:28px;height:28px;}
