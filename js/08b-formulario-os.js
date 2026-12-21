@@ -103,6 +103,7 @@ function openOrderModal(orderOrPrefill, forceNew){
         <div class="os-block">
           <div class="os-block-title">Pagamento</div>
           <label class="checkbox-row os-check"><input type="checkbox" id="f_pago" ${order.pago?'checked':''}><span><b>Cliente já pagou</b></span></label>
+          <label class="checkbox-row os-check"><input type="checkbox" id="f_fiadoCk" ${order.pago && order.formaPagamento==='Fiado'?'checked':''}><span><b>Cliente vai pagar depois (fiado)</b><br><span class="subtle">Lança a entrada e a data combinada, e o resto fica na aba Fiado.</span></span></label>
           <div class="os-row" id="wrap_dataPagamento" style="${order.pago?'':'display:none;'}">
             <div class="field"><label for="f_dataPagamento">Data do pagamento</label><input id="f_dataPagamento" type="date" value="${order.dataPagamento||todayISO()}"></div>
             <div class="field"><label for="f_forma">Forma de pagamento</label><select id="f_forma"><option value="">Não informada</option>${PAY_METHODS_FIADO.map(p=>`<option ${order.formaPagamento===p?'selected':''}>${p}</option>`).join('')}</select></div>
@@ -215,6 +216,7 @@ function openOrderModal(orderOrPrefill, forceNew){
   let osFiado = null;
   const fiadoDaOs = ()=> editing ? state.receivables.find(f=>f.origem==='os' && f.origemId===order.id) : null;
   const syncOsFiado = ()=>{
+    document.getElementById('f_fiadoCk').checked = document.getElementById('f_pago').checked && document.getElementById('f_forma').value==='Fiado';
     const on = document.getElementById('f_pago').checked && document.getElementById('f_forma').value==='Fiado';
     const host = document.getElementById('osFiadoHost');
     host.style.display = on ? '' : 'none';
@@ -229,6 +231,14 @@ function openOrderModal(orderOrPrefill, forceNew){
   });
   document.getElementById('f_forma').addEventListener('change', ()=>{ syncOsPix(); syncOsFiado(); });
   document.getElementById('f_valor').addEventListener('input', ()=>{ if(osPix && document.getElementById('osPixHost').style.display!=='none') osPix.refresh(); if(osFiado) osFiado.refresh(); });
+  /* caixinha "vai pagar depois": marca como pago na forma Fiado (ou desfaz) */
+  document.getElementById('f_fiadoCk').addEventListener('change', function(){
+    const pago = document.getElementById('f_pago'), forma = document.getElementById('f_forma');
+    if(this.checked){ pago.checked = true; forma.value = 'Fiado'; }
+    else { forma.value = ''; pago.checked = false; }
+    document.getElementById('wrap_dataPagamento').style.display = pago.checked ? '' : 'none';
+    syncOsPix(); syncOsFiado();
+  });
   syncOsFiado();
   document.getElementById('f_retornouGarantia').addEventListener('change', function(){
     document.getElementById('wrap_dataRetorno').style.display = this.checked ? '' : 'none';
