@@ -11,7 +11,8 @@
 const FIADO_FORMAS = ['Dinheiro','Pix','Cartão','Outro'];
 const PAY_METHODS_FIADO = PAY_METHODS.concat(['Fiado']);
 state.receivables = state.receivables || [];
-let fiadoTabelaOk = true;          // false quando o SQL ainda não foi rodado
+let fiadoTabelaOk = true;
+let fiadoErroMsg = '';          // false quando o SQL ainda não foi rodado
 let fiadoFiltro = 'abertos';
 
 const r2 = n => Math.round(Number(n||0)*100)/100;
@@ -32,10 +33,10 @@ function addDaysISO(n){ const d = new Date(); d.setDate(d.getDate()+n); return l
 async function fiadoCarregar(){
   try{
     const {data, error} = await sb.from('receivables').select('*').order('data', {ascending:false});
-    if(error){ fiadoTabelaOk = false; state.receivables = []; console.warn('Tabela receivables ausente: rode o SQL de migração', error.message); return; }
-    fiadoTabelaOk = true;
+    if(error){ fiadoTabelaOk = false; fiadoErroMsg = error.message || String(error); state.receivables = []; console.warn('Tabela receivables ausente: rode o SQL de migração', error.message); return; }
+    fiadoTabelaOk = true; fiadoErroMsg = '';
     state.receivables = data.map(fiadoFromDb);
-  }catch(e){ fiadoTabelaOk = false; }
+  }catch(e){ fiadoTabelaOk = false; fiadoErroMsg = e.message || String(e); }
 }
 
 /* ---------- criar / receber / apagar ---------- */
@@ -160,7 +161,9 @@ function renderFiado(){
     <div class="kpi k-profit"><div class="kpi-label">Recebido neste mês</div><div class="kpi-value num">${fmt(s.recebidoMes)}</div><div class="kpi-note">Pagamentos de fiado</div></div>`;
   document.querySelectorAll('#fiadoFilters [data-fi-filtro]').forEach(b=>b.classList.toggle('chip-on', b.dataset.fiFiltro===fiadoFiltro));
   if(!fiadoTabelaOk){
-    el.innerHTML = `<div class="empty"><div class="empty-title">O Fiado ainda não foi ativado</div><div>Rode o SQL de migração (banco/migracoes.sql) no Supabase e atualize a página.</div></div>`; return;
+    el.innerHTML = `<div class="empty"><div class="empty-title">O Fiado ainda não foi ativado</div><div>Rode o bloco "Fiado" do SQL de migração no Supabase e atualize a página.</div><div class="subtle" style="margin-top:8px;">Mensagem do banco: ${esc(fiadoErroMsg||'—')}</div><button class="btn btn-sm" type="button" id="fiadoRetry" style="margin-top:10px;">Tentar de novo</button></div>`;
+    const rb = document.getElementById('fiadoRetry'); if(rb) rb.onclick = async ()=>{ await fiadoCarregar(); renderFiado(); };
+    return;
   }
   let list = state.receivables.slice();
   if(fiadoFiltro==='abertos') list = list.filter(f=>!fiadoQuitado(f));
