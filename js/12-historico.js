@@ -60,13 +60,13 @@ function buildHistoryEntries(){
       const detalhes = [it.marca, it.modelo, it.cor].filter(Boolean).join(' · ');
       return `${it.quantidade}x ${it.produtoNome}${detalhes ? ` (${detalhes})` : ''}`;
     }).join(', ') : 'Venda sem itens registrados';
-    const base = {id:s.id, data:s.data, tipo:'venda', tipoLabel:`Venda · ${s.formaPagamento}`, forma:s.formaPagamento, desc, valor:s.total, custo:saleCost(s)};
+    const base = {id:s.id, data:s.data, tipo:'venda', tipoLabel:`Venda · ${formaTexto(s.formaPagamento)}`, forma:s.formaPagamento, desc, valor:s.total, custo:saleCost(s)};
     if(!fiadoEntradas(base, 'venda', s, saleCost(s))) entries.push(base);
   });
   state.devices.forEach(d=>{
     if(d.status==='Vendido'){
       const cdev = deviceTotalCost(d)+Number(d.taxaMaquina||0);
-      const base = {id:d.id, data:d.dataVenda, tipo:'aparelho', tipoLabel:`Celular · ${d.formaPagamento||'—'}`, forma:d.formaPagamento||'Outro', desc:`${deviceLabel(d)}${d.cor?' '+d.cor:''}${d.compradorNome?' — '+d.compradorNome:''}`, valor:deviceRevenue(d), custo:cdev};
+      const base = {id:d.id, data:d.dataVenda, tipo:'aparelho', tipoLabel:`Celular · ${formaTexto(d.formaPagamento)||'—'}`, forma:d.formaPagamento||'Outro', desc:`${deviceLabel(d)}${d.cor?' '+d.cor:''}${d.compradorNome?' — '+d.compradorNome:''}`, valor:deviceRevenue(d), custo:cdev};
       if(!fiadoEntradas(base, 'celular', d, cdev)) entries.push(base);
     }
   });
@@ -148,7 +148,7 @@ function renderHistory(){
   const vendas = base.filter(e=>e.tipo==='venda' || e.tipo==='aparelho');
   const payEl = document.getElementById('histPay');
   if(vendas.length){
-    const byPay = {}; vendas.forEach(e=>{ byPay[e.forma] = (byPay[e.forma]||0) + e.valor; });
+    const byPay = {}; vendas.forEach(e=>{ formaPartes(e.forma, e.valor).forEach(pt=>{ byPay[pt.forma] = (byPay[pt.forma]||0) + pt.valor; }); });
     const totalV = (vendaRev + celRev) || 1;
     payEl.style.display = '';
     payEl.innerHTML = `<div class="gx-cats-head"><b>Vendas por forma de pagamento</b><span class="subtle">${vendas.length} venda(s) · ticket médio ${fmt((vendaRev+celRev)/vendas.length)}</span></div>` +

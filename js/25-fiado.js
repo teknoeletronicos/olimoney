@@ -9,7 +9,7 @@
    ============================================================ */
 "use strict";
 const FIADO_FORMAS = ['Dinheiro','Pix','Cartão','Outro'];
-const PAY_METHODS_FIADO = PAY_METHODS.concat(['Fiado']);
+const PAY_METHODS_FIADO = PAY_METHODS.concat(['Dividido','Fiado']);   // formas na venda/OS (Dividido: ver 26-dividido.js)
 state.receivables = state.receivables || [];
 let fiadoTabelaOk = true;
 let fiadoErroMsg = '';          // false quando o SQL ainda não foi rodado

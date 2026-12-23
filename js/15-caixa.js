@@ -37,24 +37,32 @@ function computeCash(date){
   let fees = 0;
   state.orders.forEach(o=>{
     if(o.pago && o.dataPagamento===date && o.formaPagamento!=='Fiado'){
-      const m = CASH_METHODS.includes(o.formaPagamento) ? o.formaPagamento : 'Não informada';
-      byMethod[m] += orderRevenue(o);
-      lines.push({tipo:'Serviço', desc:`${o.cliente} — ${orderDeviceLabel(o)}`, forma:m, valor:orderRevenue(o)});
+      formaPartes(o.formaPagamento, orderRevenue(o)).forEach(pt=>{
+        const m = CASH_METHODS.includes(pt.forma) ? pt.forma : 'Não informada';
+        byMethod[m] += pt.valor;
+        lines.push({tipo:'Serviço', desc:`${o.cliente} — ${orderDeviceLabel(o)}`, forma:m, valor:pt.valor});
+      });
     }
   });
   state.sales.forEach(s=>{
     if(s.data===date && s.formaPagamento!=='Fiado'){
-      const m = CASH_METHODS.includes(s.formaPagamento) ? s.formaPagamento : 'Outro';
-      byMethod[m] += Number(s.total); fees += Number(s.taxaMaquina||0);
+      fees += Number(s.taxaMaquina||0);
       const items = state.saleItems.filter(i=>i.saleId===s.id).map(i=>`${i.quantidade}x ${i.produtoNome}`).join(', ');
-      lines.push({tipo:'Venda', desc:items||'Venda', forma:m, valor:Number(s.total)});
+      formaPartes(s.formaPagamento, Number(s.total)).forEach(pt=>{
+        const m = CASH_METHODS.includes(pt.forma) ? pt.forma : 'Outro';
+        byMethod[m] += pt.valor;
+        lines.push({tipo:'Venda', desc:items||'Venda', forma:m, valor:pt.valor});
+      });
     }
   });
   state.devices.forEach(d=>{
     if(d.status==='Vendido' && d.dataVenda===date && d.formaPagamento!=='Fiado'){
-      const m = CASH_METHODS.includes(d.formaPagamento) ? d.formaPagamento : 'Outro';
-      byMethod[m] += deviceRevenue(d); fees += Number(d.taxaMaquina||0);
-      lines.push({tipo:'Celular', desc:`${deviceLabel(d)}${d.cor?' '+d.cor:''}${d.compradorNome?' — '+d.compradorNome:''}`, forma:m, valor:deviceRevenue(d)});
+      fees += Number(d.taxaMaquina||0);
+      formaPartes(d.formaPagamento, deviceRevenue(d)).forEach(pt=>{
+        const m = CASH_METHODS.includes(pt.forma) ? pt.forma : 'Outro';
+        byMethod[m] += pt.valor;
+        lines.push({tipo:'Celular', desc:`${deviceLabel(d)}${d.cor?' '+d.cor:''}${d.compradorNome?' — '+d.compradorNome:''}`, forma:m, valor:pt.valor});
+      });
     }
   });
   /* fiado: só entra no caixa o dinheiro que o cliente realmente pagou (entrada e cada pagamento) */

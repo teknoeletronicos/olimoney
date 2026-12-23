@@ -23,6 +23,7 @@ function openSellModal(d){
     <div id="s_pixHost" style="display:${forma==='Pix'?'':'none'};margin-bottom:10px;"></div>
     <div id="s_cardHost" style="display:${forma==='Cartão'?'':'none'};margin-bottom:10px;"></div>
     <div id="s_fiadoHost" style="display:none;margin-bottom:10px;"></div>
+    <div id="s_splitHost" style="display:none;margin-bottom:10px;"></div>
     <div class="os-row">
       <div class="field"><label for="s_nome">Nome do comprador</label><input id="s_nome" value="${esc(d.compradorNome||'')}"></div>
       <div class="field"><label for="s_tel">Telefone</label><input id="s_tel" inputmode="tel" value="${esc(d.compradorTelefone||'')}"></div>
@@ -32,11 +33,12 @@ function openSellModal(d){
     <div class="os-profit" id="s_profit"></div>
     <label class="checkbox-row os-check"><input type="checkbox" id="s_print" checked><span><b>Imprimir o termo de venda e garantia</b></span></label>`;
   const $ = id => document.getElementById(id);
-  let pixCtl = null, cardCtl = null, fiadoCtl = null;
+  let pixCtl = null, cardCtl = null, fiadoCtl = null, splitCtl = null;
   /* o que o comprador paga e a taxa da maquininha (se a taxa for repassada, o valor sobe) */
   const efetivo = ()=>{
     const base = Number($('s_preco').value||0);
     if(forma==='Cartão' && cardCtl){ const c = cardCtl.calc(); return {price:c.clientTotal, taxa:c.feeAmount}; }
+    if(forma==='Dividido' && splitCtl) return {price:base, taxa:splitCtl.taxa()};
     return {price:base, taxa:0};
   };
   const upd = ()=>{
@@ -45,6 +47,7 @@ function openSellModal(d){
     if(pixCtl && forma==='Pix') pixCtl.refresh();
     if(cardCtl && forma==='Cartão') cardCtl.refresh();
     if(fiadoCtl && forma==='Fiado') fiadoCtl.refresh();
+    if(splitCtl && forma==='Dividido') splitCtl.refresh();
     $('s_profit').innerHTML = `Lucro desta venda: <b style="color:${lucro<0?'var(--red)':'var(--teal)'};">${fmt(lucro)}</b> <span class="subtle">${price>0?`(${(lucro/price*100).toFixed(0)}% do valor)`:''}</span>`;
   };
   $('s_preco').addEventListener('input', upd);
@@ -58,6 +61,8 @@ function openSellModal(d){
     if(forma==='Cartão' && !cardCtl) cardCtl = cardBox($('s_cardHost'), ()=>Number($('s_preco').value||0), upd);
     $('s_pixHost').style.display = forma==='Pix' ? '' : 'none';
     if(forma==='Pix' && !pixCtl) pixCtl = pixBox($('s_pixHost'), ()=>Number($('s_preco').value||0));
+    $('s_splitHost').style.display = forma==='Dividido' ? '' : 'none';
+    if(forma==='Dividido' && !splitCtl) splitCtl = splitBox($('s_splitHost'), {getTotal:()=>Number($('s_preco').value||0), fee:true, onChange:upd});
     $('s_fiadoHost').style.display = forma==='Fiado' ? '' : 'none';
     if(forma==='Fiado' && !fiadoCtl) fiadoCtl = fiadoBox($('s_fiadoHost'), {getTotal:()=>Number($('s_preco').value||0), askClient:false});
     upd();
@@ -71,11 +76,13 @@ function openSellModal(d){
     if(!(price>0)){ showToast('Informe o valor da venda'); return false; }
     let fi = null;
     if(forma==='Fiado'){ fi = fiadoCtl.read({nome:$('s_nome').value, tel:$('s_tel').value}); if(fi.erro){ showToast(fi.erro); return false; } }
+    let formaFinal = forma;
+    if(forma==='Dividido'){ const sp = splitCtl.read(); if(sp.erro){ showToast(sp.erro); return false; } formaFinal = sp.forma; }
     const ef = efetivo();
-    const loc = {status:'Vendido', dataVenda:$('s_data').value||todayISO(), precoFinal:ef.price, formaPagamento:forma,
+    const loc = {status:'Vendido', dataVenda:$('s_data').value||todayISO(), precoFinal:ef.price, formaPagamento:formaFinal,
       taxaMaquina: ef.taxa,
       compradorNome:$('s_nome').value.trim(), compradorTelefone:$('s_tel').value.trim(), garantiaDias:garantia};
-    const db = {status:'Vendido', data_venda:loc.dataVenda, preco_final:ef.price, forma_pagamento:forma, taxa_maquina:loc.taxaMaquina,
+    const db = {status:'Vendido', data_venda:loc.dataVenda, preco_final:ef.price, forma_pagamento:formaFinal, taxa_maquina:loc.taxaMaquina,
       comprador_nome:loc.compradorNome, comprador_telefone:loc.compradorTelefone, garantia_dias:garantia};
     try{
       await patchDevice(d, db, loc);
@@ -154,7 +161,7 @@ function printSaleTerm(d){
     <table><tr><td class="lbl">Nome</td><td>${esc(d.compradorNome||'—')}</td></tr><tr><td class="lbl">Telefone</td><td>${esc(d.compradorTelefone||'—')}</td></tr></table>
     <h2>Aparelho vendido</h2>${deviceFactsTable(d)}
     <h2>Valor</h2>
-    <table><tr><td class="lbl">Valor pago</td><td><b>${fmt(deviceRevenue(d))}</b></td></tr><tr><td class="lbl">Forma de pagamento</td><td>${esc(d.formaPagamento||'—')}</td></tr></table>
+    <table><tr><td class="lbl">Valor pago</td><td><b>${fmt(deviceRevenue(d))}</b></td></tr><tr><td class="lbl">Forma de pagamento</td><td>${esc(formaTexto(d.formaPagamento)||'—')}</td></tr></table>
     <h2>Garantia</h2>
     <table><tr><td class="lbl">Prazo</td><td>${d.garantiaDias>0?`${d.garantiaDias} dias, até ${fmtDate(until)}`:'Sem garantia'}</td></tr></table>
     <div class="clauses">

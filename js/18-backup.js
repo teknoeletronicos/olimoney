@@ -54,11 +54,11 @@ function backupExcel(){
     sheetXml('Ordens de servico', ['OS','Cliente','Telefone','Marca','Aparelho','Defeito','Situacao','Entrada','Valor','Custo pecas','Pago','Data pagamento','Forma pagamento','Garantia ate'],
       state.orders.map(o=>[orderShortId(o),o.cliente,o.telefone,o.marca,o.aparelho,o.defeito,o.status,d(o.dataAbertura),Number(o.valorServico),Number(o.custoPecas),o.pago?'Sim':'Nao',d(o.dataPagamento),o.formaPagamento,d(o.garantiaAte)])),
     sheetXml('Vendas', ['Data','Forma','Subtotal','Desconto','Taxa maquininha','Total'],
-      state.sales.map(s=>[d(s.data),s.formaPagamento,s.subtotal,s.desconto,s.taxaMaquina,s.total])),
+      state.sales.map(s=>[d(s.data),formaTexto(s.formaPagamento),s.subtotal,s.desconto,s.taxaMaquina,s.total])),
     sheetXml('Itens vendidos', ['Data','Produto','Marca','Modelo','Qtd','Preco unit','Custo unit'],
       state.saleItems.map(i=>{ const s = state.sales.find(x=>x.id===i.saleId); return [s?d(s.data):'',i.produtoNome,i.marca,i.modelo,i.quantidade,i.precoUnit,i.custoUnit]; })),
     sheetXml('Celulares', ['Modelo','Capacidade','Cor','IMEI','Condicao','Bateria %','Situacao','Compra','Custo compra','Custo reparos','Preco anunciado','Data venda','Valor venda','Forma pagamento','Comprador','Lucro'],
-      state.devices.map(x=>[x.modelo,x.capacidade,x.cor,x.imei,x.condicao,x.bateria===''?'':Number(x.bateria),x.status,d(x.dataCompra),x.precoCompra,deviceRepairCost(x),x.precoVenda,d(x.dataVenda),x.status==='Vendido'?deviceRevenue(x):'',x.formaPagamento,x.compradorNome,x.status==='Vendido'?deviceProfit(x):''])),
+      state.devices.map(x=>[x.modelo,x.capacidade,x.cor,x.imei,x.condicao,x.bateria===''?'':Number(x.bateria),x.status,d(x.dataCompra),x.precoCompra,deviceRepairCost(x),x.precoVenda,d(x.dataVenda),x.status==='Vendido'?deviceRevenue(x):'',formaTexto(x.formaPagamento),x.compradorNome,x.status==='Vendido'?deviceProfit(x):''])),
     sheetXml('Gastos', ['Data','Descricao','Categoria','Valor'], state.expenses.map(g=>[d(g.data),g.descricao,g.categoria,g.valor])),
     sheetXml('Estoque', ['Produto','Categoria','Marca','Modelo','Cor','Codigo','Custo','Venda','Estoque','Minimo','Controla estoque'],
       state.products.map(p=>[p.nome,p.categoria,p.marca,p.modelo,p.cor,p.codigoBarras,p.precoCusto,p.precoVenda,p.estoque,p.estoqueMinimo,p.controlaEstoque?'Sim':'Nao']))

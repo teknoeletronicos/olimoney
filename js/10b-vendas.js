@@ -21,6 +21,7 @@ function openCartModal(preselectProductId){
   let card = null;            // caixa do cartão (taxa da maquininha)
   let pix = null;             // caixa do QR Code (só aparece em Pix)
   let fiado = null;           // campos do fiado (entrada, data de pagamento)
+  let split = null;           // pagamento dividido (dinheiro + Pix + cartão...)
 
   /* ---------- layout do PDV ---------- */
   document.querySelector('#modalBackdrop .modal').classList.add('modal-wide');
@@ -45,9 +46,11 @@ function openCartModal(preselectProductId){
             <button type="button" data-pay="Dinheiro" class="active">Dinheiro</button>
             <button type="button" data-pay="Pix">Pix</button>
             <button type="button" data-pay="Cartão">Cartão</button>
+            <button type="button" data-pay="Dividido">Dividir</button>
             <button type="button" data-pay="Fiado">Fiado</button>
             <button type="button" data-pay="Outro">Outro</button>
           </div>
+          <div id="pdvSplitHost" style="display:none;"></div>
           <div id="pdvFiadoHost" style="display:none;"></div>
           <div id="pdvPixHost" style="display:none;"></div>
           <div id="pdvCardHost" style="display:none;"></div>
@@ -137,6 +140,7 @@ function openCartModal(preselectProductId){
     if(payment==='Cartão' && card){          // cartão: a taxa pode ficar com você ou ser repassada ao cliente
       const c = card.calc(); total = c.clientTotal; taxaPct = c.fee*100; taxaMaquina = c.feeAmount; repassada = c.quemPaga==='cliente';
     }
+    if(payment==='Dividido' && split){ taxaMaquina = split.taxa(); }
     return {subtotal, desconto, base, total, taxaPct, taxaMaquina, repassada};
   }
 
@@ -186,6 +190,7 @@ function openCartModal(preselectProductId){
     if(pix && payment==='Pix') pix.refresh();
     if(card && payment==='Cartão') card.refresh();
     if(fiado && payment==='Fiado') fiado.refresh();
+    if(split && payment==='Dividido') split.refresh();
   }
 
   document.getElementById('pdvCart').addEventListener('click', e=>{
@@ -212,6 +217,9 @@ function openCartModal(preselectProductId){
     cardHost.style.display = p==='Cartão' ? '' : 'none';
     if(p==='Cartão' && !card) card = cardBox(cardHost, ()=>baseValue(), ()=>updateTotals());
     document.getElementById('pdvRecebidoWrap').style.display = p==='Dinheiro' ? '' : 'none';
+    const spHost = document.getElementById('pdvSplitHost');
+    spHost.style.display = p==='Dividido' ? '' : 'none';
+    if(p==='Dividido' && !split) split = splitBox(spHost, {getTotal:()=>totals().total, fee:true, onChange:()=>updateTotals()});
     const fiHost = document.getElementById('pdvFiadoHost');
     fiHost.style.display = p==='Fiado' ? '' : 'none';
     if(p==='Fiado' && !fiado) fiado = fiadoBox(fiHost, {getTotal:()=>totals().total, askClient:true});
@@ -252,7 +260,9 @@ function openCartModal(preselectProductId){
     const data = document.getElementById('pdvData').value || todayISO();
     let fi = null;
     if(payment==='Fiado'){ fi = fiado.read(); if(fi.erro){ showToast(fi.erro); return false; } }
-    const saleObj = {formaPagamento:payment, desconto:t.desconto, taxaMaquina:t.taxaMaquina, subtotal:t.subtotal, total:t.total, data};
+    let formaFinal = payment;
+    if(payment==='Dividido'){ const sp = split.read(); if(sp.erro){ showToast(sp.erro); return false; } formaFinal = sp.forma; }
+    const saleObj = {formaPagamento:formaFinal, desconto:t.desconto, taxaMaquina:t.taxaMaquina, subtotal:t.subtotal, total:t.total, data};
     try{
       const salePayload = Object.assign(saleToDb(saleObj), {user_id: currentUser.id});
       const {data:saleRow, error:e1} = await sb.from('sales').insert(salePayload).select().single();

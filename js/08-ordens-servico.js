@@ -224,12 +224,15 @@ function receiveOrderPayment(order){
     <div class="field"><label>Como o cliente pagou?</label>
       <div class="chip-row" id="receiveChips" style="margin-top:0;">${PAY_METHODS_FIADO.map(p=>`<button type="button" class="chip ${p===forma?'chip-on':''}" data-forma="${p}">${p}</button>`).join('')}</div>
     </div>
-    <div id="recFiadoHost" style="display:none;"></div>`;
-  let recFiado = null;
+    <div id="recFiadoHost" style="display:none;"></div>
+    <div id="recSplitHost" style="display:none;"></div>`;
+  let recFiado = null, recSplit = null;
   document.getElementById('receiveChips').addEventListener('click', e=>{
     const b = e.target.closest('[data-forma]'); if(!b) return;
     forma = b.dataset.forma;
     document.querySelectorAll('#receiveChips .chip').forEach(c=>c.classList.toggle('chip-on', c===b));
+    const sh = document.getElementById('recSplitHost'); sh.style.display = forma==='Dividido' ? '' : 'none';
+    if(forma==='Dividido' && !recSplit) recSplit = splitBox(sh, {getTotal:()=>Number(order.valorServico||0), fee:false});
     const fh = document.getElementById('recFiadoHost'); fh.style.display = forma==='Fiado' ? '' : 'none';
     if(forma==='Fiado' && !recFiado) recFiado = fiadoBox(fh, {getTotal:()=>Number(order.valorServico||0), askClient:false});
   });
@@ -237,8 +240,10 @@ function receiveOrderPayment(order){
     const today = todayISO();
     let fi = null;
     if(forma==='Fiado'){ fi = recFiado.read({nome:order.cliente, tel:order.telefone}); if(fi.erro){ showToast(fi.erro); return false; } }
-    const db = {pago:true, data_pagamento:today, forma_pagamento:forma};
-    const loc = {pago:true, dataPagamento:today, formaPagamento:forma};
+    let formaFinal = forma;
+    if(forma==='Dividido'){ const sp = recSplit.read(); if(sp.erro){ showToast(sp.erro); return false; } formaFinal = sp.forma; }
+    const db = {pago:true, data_pagamento:today, forma_pagamento:formaFinal};
+    const loc = {pago:true, dataPagamento:today, formaPagamento:formaFinal};
     if(!order.garantiaAte && Number(order.garantiaDias)>0){
       loc.garantiaAte = warrantyEndDate(today, order.garantiaDias); db.garantia_ate = loc.garantiaAte;
     }

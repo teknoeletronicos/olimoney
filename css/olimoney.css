@@ -1153,3 +1153,9 @@ button.dev-icon{border:0;cursor:pointer}
 .fi-hist{flex-basis:100%;margin-top:4px;font-size:14px;} .fi-hist summary{cursor:pointer;color:var(--muted,#667085);}
 .fi-pay{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed #E3E8F0;}
 .fi-pay .icon-btn{width:28px;height:28px;}
+
+/* ---- pagamento dividido ---- */
+.splitbox{border:1px solid var(--line,#E3E8F0);border-radius:14px;padding:14px;background:#F2F8FF;margin:10px 0;}
+.sp-row{display:grid;grid-template-columns:1fr 1fr 36px;gap:8px;margin-bottom:8px;align-items:center;}
+.sp-row .sp-modo{grid-column:1 / -1;}
+.sp-sum{margin:10px 0 4px;font-size:14px;} .sp-ok{color:var(--teal,#12A07A);}

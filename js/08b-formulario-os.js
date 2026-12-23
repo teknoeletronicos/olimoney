@@ -106,10 +106,11 @@ function openOrderModal(orderOrPrefill, forceNew){
           <label class="checkbox-row os-check"><input type="checkbox" id="f_fiadoCk" ${order.pago && order.formaPagamento==='Fiado'?'checked':''}><span><b>Cliente vai pagar depois (fiado)</b><br><span class="subtle">Lança a entrada e a data combinada, e o resto fica na aba Fiado.</span></span></label>
           <div class="os-row" id="wrap_dataPagamento" style="${order.pago?'':'display:none;'}">
             <div class="field"><label for="f_dataPagamento">Data do pagamento</label><input id="f_dataPagamento" type="date" value="${order.dataPagamento||todayISO()}"></div>
-            <div class="field"><label for="f_forma">Forma de pagamento</label><select id="f_forma"><option value="">Não informada</option>${PAY_METHODS_FIADO.map(p=>`<option ${order.formaPagamento===p?'selected':''}>${p}</option>`).join('')}</select></div>
+            <div class="field"><label for="f_forma">Forma de pagamento</label><select id="f_forma"><option value="">Não informada</option>${PAY_METHODS_FIADO.map(p=>`<option ${(formaEhDividida(order.formaPagamento)?'Dividido':order.formaPagamento)===p?'selected':''}>${p}</option>`).join('')}</select></div>
           </div>
           <div id="osPixHost" style="display:none;"></div>
           <div id="osFiadoHost" style="display:none;"></div>
+          <div id="osSplitHost" style="display:none;"></div>
         </div>
 
         <div class="os-block">
@@ -239,6 +240,18 @@ function openOrderModal(orderOrPrefill, forceNew){
     document.getElementById('wrap_dataPagamento').style.display = pago.checked ? '' : 'none';
     syncOsPix(); syncOsFiado();
   });
+  /* pagamento dividido (ex.: parte em dinheiro, parte no Pix) */
+  let osSplit = null;
+  const syncOsSplit = ()=>{
+    const on = document.getElementById('f_pago').checked && document.getElementById('f_forma').value==='Dividido';
+    const host = document.getElementById('osSplitHost'); host.style.display = on ? '' : 'none';
+    if(on && !osSplit) osSplit = splitBox(host, {getTotal:()=>Number(document.getElementById('f_valor').value||0), fee:false, inicial: formaEhDividida(order.formaPagamento) ? formaPartes(order.formaPagamento) : null});
+    else if(on) osSplit.refresh();
+  };
+  document.getElementById('f_pago').addEventListener('change', syncOsSplit);
+  document.getElementById('f_forma').addEventListener('change', syncOsSplit);
+  document.getElementById('f_valor').addEventListener('input', ()=>{ if(osSplit) osSplit.refresh(); });
+  syncOsSplit();
   syncOsFiado();
   document.getElementById('f_retornouGarantia').addEventListener('change', function(){
     document.getElementById('wrap_dataRetorno').style.display = this.checked ? '' : 'none';
@@ -267,6 +280,11 @@ function openOrderModal(orderOrPrefill, forceNew){
       checklist:checks.entrada, checklistSaida:checks.saida
     });
     updated.formaPagamento = updated.pago ? document.getElementById('f_forma').value : '';
+    if(updated.pago && updated.formaPagamento==='Dividido'){
+      const sp = osSplit ? osSplit.read() : {erro:'Preencha as formas de pagamento'};
+      if(sp.erro){ showToast(sp.erro); return false; }
+      updated.formaPagamento = sp.forma;
+    }
     updated.dataPagamento = updated.pago ? (document.getElementById('f_dataPagamento').value || todayISO()) : '';
     updated.dataRetornoGarantia = updated.retornouGarantia ? (document.getElementById('f_dataRetorno').value || todayISO()) : '';
     updated.garantiaAte = document.getElementById('f_garantiaAte').value;
