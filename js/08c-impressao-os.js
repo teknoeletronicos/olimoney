@@ -77,7 +77,7 @@ function printCustomerBlock(o){
       <tr><td class="lbl">Nome</td><td>${esc(o.cliente)}</td></tr>
       <tr><td class="lbl">CPF</td><td>${esc(o.cpf||'—')}</td></tr>
       <tr><td class="lbl">Endereço</td><td>${esc(orderAddress(o))}</td></tr>
-      <tr><td class="lbl">Telefone</td><td>${esc(o.telefone||'—')}</td></tr>
+      <tr><td class="lbl">Telefone</td><td>${esc(o.telefone||'—')}${o.telefone2?' / '+esc(o.telefone2):''}</td></tr>
     </table>`;
 }
 
@@ -178,7 +178,7 @@ function printWarranty(order){
 
       <table class="dt">
         <tr><td class="l">Cliente</td><td>${esc(order.cliente)}</td><td class="l">CPF</td><td>${esc(order.cpf||'—')}</td></tr>
-        <tr><td class="l">Telefone</td><td>${esc(order.telefone||'—')}</td><td class="l">Aparelho</td><td>${esc(orderDeviceLabel(order))}</td></tr>
+        <tr><td class="l">Telefone</td><td>${esc(order.telefone||'—')}${order.telefone2?' / '+esc(order.telefone2):''}</td><td class="l">Aparelho</td><td>${esc(orderDeviceLabel(order))}</td></tr>
         <tr><td class="l">Defeito relatado</td><td colspan="3">${esc(order.defeito||'—')}</td></tr>
         <tr><td class="l">Serviço realizado</td><td colspan="3">${esc(order.observacoes||'—')}</td></tr>
         <tr><td class="l">Valor</td><td>${fmt(order.valorServico)}</td><td class="l">Concluído em</td><td>${fmtDate(order.dataPagamento || order.dataAbertura)}</td></tr>

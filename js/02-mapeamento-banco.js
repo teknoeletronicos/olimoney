@@ -24,7 +24,7 @@ function orderFromDb(r){
     dataAbertura:r.data_abertura, pago:r.pago, dataPagamento:r.data_pagamento||'', observacoes:r.observacoes||'',
     garantiaDias:r.garantia_dias==null?90:Number(r.garantia_dias), garantiaAte:r.garantia_ate||'',
     retornouGarantia:!!r.retornou_garantia, dataRetornoGarantia:r.data_retorno_garantia||'',
-    marca:r.marca||'', formaPagamento:r.forma_pagamento||'', checklist: r.checklist || {}, checklistSaida: r.checklist_saida || {}};
+    marca:r.marca||'', telefone2:r.telefone2||'', formaPagamento:r.forma_pagamento||'', checklist: r.checklist || {}, checklistSaida: r.checklist_saida || {}};
 }
 /* legacy=true omite as colunas mais novas (marca, checklist_saida, forma_pagamento): usado só se o banco ainda não recebeu o SQL de migração */
 function orderToDb(o, legacy){
@@ -34,7 +34,7 @@ function orderToDb(o, legacy){
     data_pagamento:o.dataPagamento||null, observacoes:o.observacoes, garantia_dias:o.garantiaDias,
     garantia_ate:o.garantiaAte||null, retornou_garantia:o.retornouGarantia,
     data_retorno_garantia:o.dataRetornoGarantia||null, checklist:o.checklist||{}};
-  if(!legacy){ row.marca = o.marca||''; row.checklist_saida = o.checklistSaida||{}; row.forma_pagamento = o.formaPagamento||null; }
+  if(!legacy){ row.telefone2 = o.telefone2||''; row.marca = o.marca||''; row.checklist_saida = o.checklistSaida||{}; row.forma_pagamento = o.formaPagamento||null; }
   return row;
 }
 

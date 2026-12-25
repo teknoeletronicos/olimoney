@@ -27,7 +27,7 @@ function checklistProgress(cl){
 
 function openOrderModal(orderOrPrefill, forceNew){
   const editing = !!orderOrPrefill && !forceNew;
-  const defaults = {id:null, cliente:'', telefone:'', cpf:'', rua:'', numero:'', bairro:'', senhaAparelho:'',
+  const defaults = {id:null, cliente:'', telefone:'', telefone2:'', cpf:'', rua:'', numero:'', bairro:'', senhaAparelho:'',
     marca:'', aparelho:'', defeito:'', valorServico:0, custoPecas:0,
     status:'Aberta', dataAbertura:todayISO(), pago:false, dataPagamento:'', observacoes:'',
     garantiaDias:90, garantiaAte:'', retornouGarantia:false, dataRetornoGarantia:'', formaPagamento:'', checklist:{}, checklistSaida:{}};
@@ -50,6 +50,9 @@ function openOrderModal(orderOrPrefill, forceNew){
           <div class="field"><label for="f_cliente">Nome</label>
             <input id="f_cliente" list="clientNames" autocomplete="off" value="${esc(order.cliente)}" placeholder="Nome do cliente">
             <datalist id="clientNames">${Array.from(new Set(state.orders.map(o=>o.cliente).filter(Boolean))).sort().map(n=>`<option value="${esc(n)}"></option>`).join('')}</datalist>
+          </div>
+          <div class="os-row">
+            <div class="field"><label for="f_telefone2">Telefone 2 (outro contato)</label><input id="f_telefone2" inputmode="tel" value="${esc(order.telefone2||'')}" placeholder="Outra pessoa para avisar, se quiser"></div>
           </div>
           <div class="os-row">
             <div class="field"><label for="f_telefone">Telefone / WhatsApp</label><input id="f_telefone" inputmode="tel" value="${esc(order.telefone)}" placeholder="(00) 00000-0000"></div>
@@ -268,7 +271,7 @@ function openOrderModal(orderOrPrefill, forceNew){
     const val = id => document.getElementById(id).value.trim();
 
     const updated = Object.assign({}, order, {
-      cliente, telefone:val('f_telefone'), cpf:val('f_cpf'), rua:val('f_rua'), numero:val('f_numero'), bairro:val('f_bairro'),
+      cliente, telefone:val('f_telefone'), telefone2:val('f_telefone2'), cpf:val('f_cpf'), rua:val('f_rua'), numero:val('f_numero'), bairro:val('f_bairro'),
       senhaAparelho:val('f_senha'), marca:val('f_marca'), aparelho:val('f_aparelho'), defeito:val('f_defeito'),
       valorServico:Number(val('f_valor')||0), custoPecas:Number(val('f_custo')||0),
       status:document.getElementById('f_status').value,
@@ -333,9 +336,9 @@ async function saveOrderToDb(order, editing){
   };
   try{ return await run(false); }
   catch(e){
-    if(/marca|checklist_saida|forma_pagamento/i.test(e.message||'')){
+    if(/marca|checklist_saida|forma_pagamento|telefone2/i.test(e.message||'')){
       const saved = await run(true);
-      showToast('Salvo, mas sem a marca e o checklist de saída: rode o SQL de migração no Supabase');
+      showToast('Salvo, mas sem a marca, o checklist de saída e o telefone 2: rode o SQL de migração no Supabase');
       return saved;
     }
     throw e;

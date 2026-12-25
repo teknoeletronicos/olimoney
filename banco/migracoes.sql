@@ -280,3 +280,6 @@ begin
 end $$;
 
 create index if not exists receivables_user_idx on public.receivables (user_id, vencimento);
+
+-- Telefone 2 (outro contato) na ordem de serviço
+alter table public.orders add column if not exists telefone2 text default '';

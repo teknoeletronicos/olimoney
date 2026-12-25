@@ -136,6 +136,7 @@ function orderCardHtml(o){
       ${next ? `<button class="btn btn-sm btn-primary" data-next-order="${o.id}">${next.label}</button>` : ''}
       ${!o.pago && o.status!=='Cancelada' ? `<button class="btn btn-sm btn-pay" data-pay-order="${o.id}">Receber ${fmt(o.valorServico)}</button>` : ''}
       ${wa ? `<a class="btn btn-sm" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+      ${whatsappLink(o,true) ? `<a class="btn btn-sm" href="${whatsappLink(o,true)}" target="_blank" rel="noopener" title="${esc(o.telefone2)}">WhatsApp 2</a>` : ''}
       <span class="os-icons">
         ${icoBtn('print','Imprimir recibo de entrada','data-print-intake',o.id)}
         ${icoBtn('warranty','Imprimir termo de garantia','data-print-order',o.id)}
@@ -155,7 +156,7 @@ function renderOrders(){
   const brand = orderBrandEl.value, period = orderPeriodEl.value, unpaid = orderUnpaidEl.checked;
 
   let list = state.orders.filter(stage.test);
-  if(q) list = list.filter(o=>[o.cliente,o.aparelho,o.marca,o.telefone,o.defeito,orderShortId(o)].join(' ').toLowerCase().includes(q));
+  if(q) list = list.filter(o=>[o.cliente,o.aparelho,o.marca,o.telefone,o.telefone2,o.defeito,orderShortId(o)].join(' ').toLowerCase().includes(q));
   if(brand) list = list.filter(o=>o.marca===brand);
   if(period) list = list.filter(o=>orderMatchesPeriod(o, period));
   if(unpaid) list = list.filter(o=>!o.pago && o.status!=='Cancelada');
@@ -175,8 +176,8 @@ function renderOrders(){
 }
 
 /* ---------- WhatsApp ---------- */
-function whatsappLink(o){
-  let digits = String(o.telefone||'').replace(/\D/g,'');
+function whatsappLink(o, segundo){
+  let digits = String((segundo ? o.telefone2 : o.telefone)||'').replace(/\D/g,'');
   if(digits.length<10) return '';
   if(digits.length<=11) digits = '55' + digits;
   const dev = orderDeviceLabel(o);
@@ -209,6 +210,9 @@ async function changeOrderStatus(order, status){
     showToast(`OS #${orderShortId(order)}: ${status}`);
     if(status==='Finalizada' && order.telefone && whatsappLink(order)){
       if(confirm('OS pronta! Avisar o cliente pelo WhatsApp agora?')) window.open(whatsappLink(order), '_blank', 'noopener');
+    }
+    if(status==='Finalizada' && order.telefone2 && whatsappLink(order, true)){
+      if(confirm(`Avisar também o segundo contato (${order.telefone2}) pelo WhatsApp?`)) window.open(whatsappLink(order, true), '_blank', 'noopener');
     }
   }catch(e){ showToast('Erro: ' + e.message); renderOrders(); }
 }
