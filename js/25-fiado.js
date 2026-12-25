@@ -36,7 +36,27 @@ async function fiadoCarregar(){
     if(error){ fiadoTabelaOk = false; fiadoErroMsg = error.message || String(error); state.receivables = []; console.warn('Tabela receivables ausente: rode o SQL de migração', error.message); return; }
     fiadoTabelaOk = true; fiadoErroMsg = '';
     state.receivables = data.map(fiadoFromDb);
+    fiadoSincronizarTotais().then(()=>{ try{ renderDashboard(); }catch(e){} });
   }catch(e){ fiadoTabelaOk = false; fiadoErroMsg = e.message || String(e); }
+}
+
+/* o valor do fiado acompanha o valor da OS/venda/celular: se alguém editar o valor depois, o total do fiado é corrigido
+   (senão a parte já recebida seria calculada sobre o total antigo e o lucro ficaria errado) */
+function fiadoValorAtual(f){
+  if(f.origem==='os'){ const o = state.orders.find(x=>x.id===f.origemId); return o ? orderRevenue(o) : null; }
+  if(f.origem==='venda'){ const v = state.sales.find(x=>x.id===f.origemId); return v ? Number(v.total) : null; }
+  if(f.origem==='celular'){ const d = state.devices.find(x=>x.id===f.origemId); return d && d.status==='Vendido' ? deviceRevenue(d) : null; }
+  return null;
+}
+async function fiadoSincronizarTotais(){
+  for(const f of (state.receivables||[])){
+    const v = fiadoValorAtual(f);
+    if(v==null || !(v>0) || Math.abs(v - Number(f.total))<0.005) continue;
+    try{
+      const {error} = await sb.from('receivables').update({total:r2(v)}).eq('id', f.id);
+      if(!error) f.total = r2(v);
+    }catch(e){ console.warn('fiado: não sincronizou total', e); }
+  }
 }
 
 /* ---------- criar / receber / apagar ---------- */

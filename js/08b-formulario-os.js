@@ -299,6 +299,7 @@ function openOrderModal(orderOrPrefill, forceNew){
       const saved = await saveOrderToDb(updated, editing);
       if(editing) Object.assign(order, saved); else state.orders.push(saved);
       if(fi) await fiadoCriarSeguro({origem:'os', origemId:saved.id, cliente:fi.nome, telefone:fi.tel, descricao:`${orderDeviceLabel(saved)}${saved.defeito?' — '+saved.defeito:''}`, total:fi.total, entrada:fi.entrada, formaEntrada:fi.formaEntrada, vencimento:fi.vencimento, data:updated.dataPagamento});
+      if(editing) await fiadoSincronizarTotais();
       renderOrders(); renderDashboard();
       showToast(editing ? 'Ordem atualizada' : 'Ordem criada');
       const printBox = document.getElementById('f_printIntake');
